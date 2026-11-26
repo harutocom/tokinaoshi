@@ -1,0 +1,30 @@
+{
+  "name": "トキナオシ | 紙・PDF教材の解き直し管理",
+  "short_name": "トキナオシ",
+  "description": "紙やPDFの問題集で間違えた番号だけ1タップ登録。忘却曲線と連続○卒業で効率よく解き直す軽量PWA",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F8FAFC",
+  "theme_color": "#2563EB",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

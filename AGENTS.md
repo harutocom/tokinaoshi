@@ -7,3 +7,20 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# トキナオシ（Tokinaoshi）AI向け開発規約
+
+1. **仕様の正は `SPEC.md`**
+   - 機能変更・データ構造変更時は `SPEC.md` も同期して更新する。
+2. **ローカルファースト＆将来同期フィールドの維持**
+   - `Book` / `Problem` の `id`（UUID）・`createdAt`・`updatedAt`・`deletedAt`（論理削除）・`graduatedAt` を削除・省略しない。
+   - 物理削除ではなく論理削除（`deletedAt` 設定）を基本とする。
+3. **日付計算はローカルタイムゾーン固定**
+   - `new Date().toISOString().slice(0, 10)` はUTCズレを起こすため禁止。必ず `src/lib/date.ts` のローカル基準関数を使う。
+4. **SSR / Next.js 16 規約**
+   - IndexedDB（Dexie.js）や `window`、`canvas-confetti` はクライアントコンポーネント（`'use client'`）およびブラウザ実行時のみ参照する。
+   - `useSearchParams()` を使うページは `<Suspense>` でラップする。
+5. **著作権配慮**
+   - 市販教材の問題文・解説・目次（章や単元構成）のプリセットをコードに埋め込まない。番号範囲の補助チップのみ可。
+6. **PWA操作性**
+   - 子画面には独自戻るヘッダーを必ず配置し、ボタン連打によるダブルタップズームを `touch-action: manipulation` で抑止する。
