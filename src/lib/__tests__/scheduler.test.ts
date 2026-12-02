@@ -183,4 +183,72 @@ describe("bookmark progress", () => {
     expect(done.isCompleted).toBe(true);
     expect(done.nextNumber).toBeNull();
   });
+
+  it("handles sectioned books across chapters and chapter boundaries", () => {
+    const secBook = makeBook({
+      startNumber: 1,
+      endNumber: 30,
+      sections: [
+        { id: "s1", title: "第1章", startNumber: 1, endNumber: 30 },
+        { id: "s2", title: "第2章", startNumber: 1, endNumber: 20 },
+      ],
+      bookmarkSectionId: null,
+      bookmarkNumber: null,
+    });
+
+    const initial = computeBookmarkProgress(secBook);
+    expect(initial.totalCount).toBe(50);
+    expect(initial.doneCount).toBe(0);
+    expect(initial.nextLabel).toBe("第1章 No.1");
+
+    const endOfSec1 = computeBookmarkProgress({
+      ...secBook,
+      bookmarkSectionId: "s1",
+      bookmarkNumber: 30,
+    });
+    expect(endOfSec1.doneCount).toBe(30);
+    expect(endOfSec1.percent).toBe(60);
+    expect(endOfSec1.bookmarkLabel).toBe("第1章 No.30");
+    expect(endOfSec1.nextLabel).toBe("第2章 No.1");
+    expect(endOfSec1.isCompleted).toBe(false);
+
+    const midSec2 = computeBookmarkProgress({
+      ...secBook,
+      bookmarkSectionId: "s2",
+      bookmarkNumber: 10,
+    });
+    expect(midSec2.doneCount).toBe(40);
+    expect(midSec2.percent).toBe(80);
+    expect(midSec2.nextLabel).toBe("第2章 No.11");
+
+    const allDone = computeBookmarkProgress({
+      ...secBook,
+      bookmarkSectionId: "s2",
+      bookmarkNumber: 20,
+    });
+    expect(allDone.percent).toBe(100);
+    expect(allDone.isCompleted).toBe(true);
+    expect(allDone.nextLabel).toBeNull();
+  });
+});
+
+describe("sectioned queue ordering & review logs", () => {
+  it("orders queue by section order and records section info in log", () => {
+    const secBook = makeBook({
+      sections: [
+        { id: "s1", title: "第1章", startNumber: 1, endNumber: 30 },
+        { id: "s2", title: "第2章", startNumber: 1, endNumber: 20 },
+      ],
+    });
+    const pSec2 = makeProblem({ id: "p-s2", sectionId: "s2", number: 2 });
+    const pSec1 = makeProblem({ id: "p-s1", sectionId: "s1", number: 15 });
+
+    const q = buildBookDailyQueue(secBook, [pSec2, pSec1], 0, "2026-11-26");
+    expect(q.queue.map((p) => p.id)).toEqual(["p-s1", "p-s2"]);
+
+    const now = new Date(2026, 10, 26, 10, 0, 0);
+    const out = applyReviewAnswer(pSec2, secBook, "correct", now, "log-sec");
+    expect(out.log.sectionId).toBe("s2");
+    expect(out.log.sectionTitle).toBe("第2章");
+  });
 });

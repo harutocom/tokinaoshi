@@ -85,6 +85,11 @@ export interface ApplyReviewOutcome {
   graduated: boolean;
 }
 
+export function getSectionTitle(book: Book, sectionId?: string | null): string | null {
+  if (!sectionId || !book.sections || book.sections.length === 0) return null;
+  return book.sections.find((s) => s.id === sectionId)?.title ?? null;
+}
+
 /**
  * 復習時の回答（○/×）を純粋関数として適用し、更新後の Problem と ReviewLog を返す。
  */
@@ -98,6 +103,8 @@ export function applyReviewAnswer(
   const todayStr = getTodayDateStr(now);
   const nowIso = now.toISOString();
   const streakBefore = problem.streak;
+  const sectionId = problem.sectionId ?? null;
+  const sectionTitle = getSectionTitle(book, sectionId);
 
   if (result === "wrong") {
     const intervalDays = getIntervalDaysForStreak(book.mode, 0);
@@ -116,6 +123,8 @@ export function applyReviewAnswer(
       id: logId,
       bookId: book.id,
       problemId: problem.id,
+      sectionId,
+      sectionTitle,
       problemNumber: problem.number,
       result: "wrong",
       streakBefore,
@@ -147,6 +156,8 @@ export function applyReviewAnswer(
     id: logId,
     bookId: book.id,
     problemId: problem.id,
+    sectionId,
+    sectionTitle,
     problemNumber: problem.number,
     result: "correct",
     streakBefore,
@@ -172,7 +183,7 @@ export interface BookDailyQueueResult {
 
 /**
  * 1冊分の「今日の復習キュー」を生成する。
- * 優先順: nextReviewDate 昇順 -> streak 昇順（苦手な問題優先） -> number 昇順
+ * 優先順: nextReviewDate 昇順 -> streak 昇順（苦手な問題優先） -> 章順 -> number 昇順
  */
 export function buildBookDailyQueue(
   book: Book,
@@ -181,6 +192,11 @@ export function buildBookDailyQueue(
   todayStr: string = getTodayDateStr(),
   ignoreDailyLimit: boolean = false
 ): BookDailyQueueResult {
+  const sectionOrder = new Map<string, number>();
+  if (book.sections) {
+    book.sections.forEach((s, idx) => sectionOrder.set(s.id, idx));
+  }
+
   const dueProblems = problems
     .filter(
       (p) =>
@@ -194,6 +210,9 @@ export function buildBookDailyQueue(
       const dateCompare = (a.nextReviewDate ?? "").localeCompare(b.nextReviewDate ?? "");
       if (dateCompare !== 0) return dateCompare;
       if (a.streak !== b.streak) return a.streak - b.streak;
+      const aSec = a.sectionId ? (sectionOrder.get(a.sectionId) ?? Number.MAX_SAFE_INTEGER) : -1;
+      const bSec = b.sectionId ? (sectionOrder.get(b.sectionId) ?? Number.MAX_SAFE_INTEGER) : -1;
+      if (aSec !== bSec) return aSec - bSec;
       return a.number - b.number;
     });
 
@@ -222,13 +241,117 @@ export interface BookmarkProgress {
   doneCount: number;
   percent: number;
   nextNumber: number | null;
+  nextSectionTitle: string | null;
+  bookmarkLabel: string | null;
+  nextLabel: string | null;
   isCompleted: boolean;
 }
 
 /**
- * しおり（新規でどこまで解いたか）から進捗率と次回開始番号を計算する。
+ * しおり（新規でどこまで解いたか）から進捗率と次回開始位置を計算する。
+ * 章分け教材では全章の合計問題数に対する単一しおりとして計算する。
  */
 export function computeBookmarkProgress(book: Book): BookmarkProgress {
+  const sections = book.sections;
+  if (sections && sections.length > 0) {
+    const totalCount = Math.max(
+      1,
+      sections.reduce(
+        (sum, sec) => sum + Math.max(1, sec.endNumber - sec.startNumber + 1),
+        0
+      )
+    );
+    const firstSection = sections[0];
+
+    if (book.bookmarkNumber === null || !book.bookmarkSectionId) {
+      return {
+        totalCount,
+        doneCount: 0,
+        percent: 0,
+        nextNumber: firstSection.startNumber,
+        nextSectionTitle: firstSection.title,
+        bookmarkLabel: null,
+        nextLabel: `${firstSection.title} No.${firstSection.startNumber}`,
+        isCompleted: false,
+      };
+    }
+
+    const secIdx = sections.findIndex((s) => s.id === book.bookmarkSectionId);
+    if (secIdx < 0) {
+      return {
+        totalCount,
+        doneCount: 0,
+        percent: 0,
+        nextNumber: firstSection.startNumber,
+        nextSectionTitle: firstSection.title,
+        bookmarkLabel: null,
+        nextLabel: `${firstSection.title} No.${firstSection.startNumber}`,
+        isCompleted: false,
+      };
+    }
+
+    const currentSec = sections[secIdx];
+    const priorDone = sections
+      .slice(0, secIdx)
+      .reduce((sum, s) => sum + Math.max(1, s.endNumber - s.startNumber + 1), 0);
+
+    const clampedInSec = Math.max(
+      currentSec.startNumber,
+      Math.min(book.bookmarkNumber, currentSec.endNumber)
+    );
+    const doneInSec =
+      book.bookmarkNumber < currentSec.startNumber
+        ? 0
+        : clampedInSec - currentSec.startNumber + 1;
+
+    const doneCount = priorDone + doneInSec;
+    const percent = Math.min(100, Math.round((doneCount / totalCount) * 100));
+    const bookmarkLabel =
+      doneInSec > 0 ? `${currentSec.title} No.${clampedInSec}` : null;
+
+    if (book.bookmarkNumber < currentSec.endNumber) {
+      const nextNum =
+        book.bookmarkNumber < currentSec.startNumber
+          ? currentSec.startNumber
+          : clampedInSec + 1;
+      return {
+        totalCount,
+        doneCount,
+        percent,
+        nextNumber: nextNum,
+        nextSectionTitle: currentSec.title,
+        bookmarkLabel,
+        nextLabel: `${currentSec.title} No.${nextNum}`,
+        isCompleted: false,
+      };
+    }
+
+    const nextSec = sections[secIdx + 1];
+    if (nextSec) {
+      return {
+        totalCount,
+        doneCount,
+        percent,
+        nextNumber: nextSec.startNumber,
+        nextSectionTitle: nextSec.title,
+        bookmarkLabel,
+        nextLabel: `${nextSec.title} No.${nextSec.startNumber}`,
+        isCompleted: false,
+      };
+    }
+
+    return {
+      totalCount,
+      doneCount,
+      percent: 100,
+      nextNumber: null,
+      nextSectionTitle: null,
+      bookmarkLabel,
+      nextLabel: null,
+      isCompleted: true,
+    };
+  }
+
   const totalCount = Math.max(1, book.endNumber - book.startNumber + 1);
   if (book.bookmarkNumber === null || book.bookmarkNumber < book.startNumber) {
     return {
@@ -236,6 +359,9 @@ export function computeBookmarkProgress(book: Book): BookmarkProgress {
       doneCount: 0,
       percent: 0,
       nextNumber: book.startNumber,
+      nextSectionTitle: null,
+      bookmarkLabel: null,
+      nextLabel: `No.${book.startNumber}`,
       isCompleted: false,
     };
   }
@@ -243,11 +369,15 @@ export function computeBookmarkProgress(book: Book): BookmarkProgress {
   const doneCount = clampedBookmark - book.startNumber + 1;
   const percent = Math.min(100, Math.round((doneCount / totalCount) * 100));
   const isCompleted = clampedBookmark >= book.endNumber;
+  const nextNumber = isCompleted ? null : clampedBookmark + 1;
   return {
     totalCount,
     doneCount,
     percent,
-    nextNumber: isCompleted ? null : clampedBookmark + 1,
+    nextNumber,
+    nextSectionTitle: null,
+    bookmarkLabel: `No.${clampedBookmark}`,
+    nextLabel: nextNumber !== null ? `No.${nextNumber}` : null,
     isCompleted,
   };
 }

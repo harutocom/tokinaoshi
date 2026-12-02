@@ -4,17 +4,28 @@ export type ProblemStatus = "active" | "graduated";
 
 export type ReviewResult = "correct" | "wrong";
 
+export interface BookSection {
+  id: string;
+  title: string;
+  startNumber: number;
+  endNumber: number;
+}
+
 export interface Book {
   id: string;
   title: string;
   startNumber: number;
   endNumber: number;
+  /** 章分け教材の場合のセクション一覧。未設定・空配列なら通し番号のみ */
+  sections?: BookSection[];
   mode: ReviewMode;
   graduationStreak: number;
   /** 1日の復習上限。0 の場合は無制限 */
   dailyLimit: number;
   /** 新規で解いた現在地（しおり）。未設定は null */
   bookmarkNumber: number | null;
+  /** 章分け教材でのしおり対象セクションID */
+  bookmarkSectionId?: string | null;
   sortOrder: number;
   createdAt: string;
   updatedAt: string;
@@ -24,6 +35,8 @@ export interface Book {
 export interface Problem {
   id: string;
   bookId: string;
+  /** 章分け教材の場合のセクションID */
+  sectionId?: string | null;
   number: number;
   status: ProblemStatus;
   streak: number;
@@ -42,6 +55,8 @@ export interface ReviewLog {
   id: string;
   bookId: string;
   problemId: string;
+  sectionId?: string | null;
+  sectionTitle?: string | null;
   problemNumber: number;
   result: ReviewResult;
   streakBefore: number;

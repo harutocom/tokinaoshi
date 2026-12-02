@@ -1,7 +1,7 @@
 import Dexie, { type Table } from "dexie";
 import { addDays, getTodayDateStr } from "@/lib/date";
 import { applyReviewAnswer, getIntervalDaysForStreak } from "@/lib/scheduler";
-import type { Book, Problem, ReviewLog, ReviewMode, ReviewResult } from "@/types/models";
+import type { Book, BookSection, Problem, ReviewLog, ReviewMode, ReviewResult } from "@/types/models";
 
 class TokinaoshiDB extends Dexie {
   books!: Table<Book, string>;
@@ -31,6 +31,7 @@ export interface BookInput {
   title: string;
   startNumber: number;
   endNumber: number;
+  sections?: BookSection[];
   mode: ReviewMode;
   graduationStreak: number;
   dailyLimit: number;
@@ -44,10 +45,12 @@ export async function createBook(input: BookInput): Promise<Book> {
     title: input.title.trim(),
     startNumber: input.startNumber,
     endNumber: input.endNumber,
+    sections: input.sections && input.sections.length > 0 ? input.sections : undefined,
     mode: input.mode,
     graduationStreak: input.graduationStreak,
     dailyLimit: input.dailyLimit,
     bookmarkNumber: null,
+    bookmarkSectionId: null,
     sortOrder: existingCount,
     createdAt: nowIso,
     updatedAt: nowIso,
@@ -91,9 +94,10 @@ export async function softDeleteBook(bookId: string): Promise<void> {
 
 export async function updateBookmark(
   bookId: string,
-  bookmarkNumber: number | null
+  bookmarkNumber: number | null,
+  bookmarkSectionId: string | null = null
 ): Promise<void> {
-  await updateBook(bookId, { bookmarkNumber });
+  await updateBook(bookId, { bookmarkNumber, bookmarkSectionId });
 }
 
 export interface GridMutationResult {
@@ -108,21 +112,27 @@ export interface GridMutationResult {
 export async function markProblemWrong(
   book: Book,
   problemNumber: number,
-  now: Date = new Date()
+  now: Date = new Date(),
+  sectionId: string | null = null
 ): Promise<GridMutationResult> {
   const nowIso = now.toISOString();
   const todayStr = getTodayDateStr(now);
   const nextReviewDate = addDays(todayStr, getIntervalDaysForStreak(book.mode, 0));
+  const normalizedSectionId = sectionId ?? null;
 
-  const existing = await db.problems
+  const candidates = await db.problems
     .where("[bookId+number]")
     .equals([book.id, problemNumber])
-    .first();
+    .toArray();
+  const existing = candidates.find(
+    (p) => (p.sectionId ?? null) === normalizedSectionId
+  );
 
   if (existing) {
     const previousProblem = { ...existing };
     const updated: Problem = {
       ...existing,
+      sectionId: normalizedSectionId,
       status: "active",
       streak: 0,
       wrongCount: existing.wrongCount + 1,
@@ -138,6 +148,7 @@ export async function markProblemWrong(
   const created: Problem = {
     id: createId(),
     bookId: book.id,
+    sectionId: normalizedSectionId,
     number: problemNumber,
     status: "active",
     streak: 0,

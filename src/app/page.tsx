@@ -264,8 +264,10 @@ export default function HomePage() {
                               {book.title}
                             </h3>
                             <p className="mt-0.5 text-xs text-slate-500">
-                              No.{book.startNumber}〜{book.endNumber} ・{" "}
-                              {book.graduationStreak}連続○で卒業
+                              {book.sections && book.sections.length > 0
+                                ? `${book.sections.length}章・全${progress.totalCount}問`
+                                : `No.${book.startNumber}〜${book.endNumber}`}{" "}
+                              ・ {book.graduationStreak}連続○で卒業
                             </p>
                           </div>
                           <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700">
@@ -275,17 +277,19 @@ export default function HomePage() {
 
                         {/* しおり進捗バー */}
                         <div className="mt-3 rounded-xl bg-slate-50 p-2.5">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
-                              <Bookmark className="h-3.5 w-3.5 text-blue-600" />
-                              {book.bookmarkNumber !== null
-                                ? `しおり No.${book.bookmarkNumber} / ${book.endNumber}（${progress.percent}%）`
-                                : `しおり未設定（全${progress.totalCount}問）`}
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="inline-flex min-w-0 items-center gap-1 truncate font-semibold text-slate-700">
+                              <Bookmark className="h-3.5 w-3.5 shrink-0 text-blue-600" />
+                              <span className="truncate">
+                                {progress.bookmarkLabel
+                                  ? `しおり ${progress.bookmarkLabel}（${progress.percent}%）`
+                                  : `しおり未設定（全${progress.totalCount}問）`}
+                              </span>
                             </span>
-                            <span className="font-bold text-blue-700">
+                            <span className="shrink-0 font-bold text-blue-700">
                               {progress.isCompleted
                                 ? "1周完了 🎉"
-                                : `次: No.${progress.nextNumber}`}
+                                : `次: ${progress.nextLabel}`}
                             </span>
                           </div>
                           <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">

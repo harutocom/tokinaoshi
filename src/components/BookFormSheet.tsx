@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2, X } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 import { createBook, softDeleteBook, updateBook } from "@/lib/db";
 import { REVIEW_MODE_LIST, REVIEW_MODES } from "@/lib/scheduler";
-import type { Book, ReviewMode } from "@/types/models";
+import type { Book, BookSection, ReviewMode } from "@/types/models";
 
 interface BookFormSheetProps {
   open: boolean;
@@ -12,6 +12,20 @@ interface BookFormSheetProps {
   onClose: () => void;
   onSaved?: (savedId: string) => void;
   onDeleted?: () => void;
+}
+
+interface SectionDraft {
+  id: string;
+  title: string;
+  startNumber: string;
+  endNumber: string;
+}
+
+function makeSectionId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `sec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 const RANGE_PRESETS = [300, 500, 1000, 1049] as const;
@@ -50,13 +64,29 @@ function BookFormSheetBody({
 }: Omit<BookFormSheetProps, "open">) {
   const isEditing = Boolean(book);
 
+  const hasExistingSections = Boolean(book?.sections && book.sections.length > 0);
+
   const [title, setTitle] = useState(book?.title ?? "");
+  const [useSections, setUseSections] = useState(hasExistingSections);
   const [startNumber, setStartNumber] = useState(
     book ? String(book.startNumber) : "1"
   );
   const [endNumber, setEndNumber] = useState(
     book ? String(book.endNumber) : "1000"
   );
+  const [sections, setSections] = useState<SectionDraft[]>(() => {
+    if (book?.sections && book.sections.length > 0) {
+      return book.sections.map((s) => ({
+        id: s.id,
+        title: s.title,
+        startNumber: String(s.startNumber),
+        endNumber: String(s.endNumber),
+      }));
+    }
+    return [
+      { id: makeSectionId(), title: "第1章", startNumber: "1", endNumber: "30" },
+    ];
+  });
   const [mode, setMode] = useState<ReviewMode>(book?.mode ?? "forgetting_curve");
   const [graduationStreak, setGraduationStreak] = useState(
     book?.graduationStreak ?? REVIEW_MODES.forgetting_curve.defaultGraduationStreak
@@ -73,6 +103,32 @@ function BookFormSheetBody({
     setGraduationStreak(REVIEW_MODES[nextMode].defaultGraduationStreak);
   };
 
+  const handleAddSection = () => {
+    setSections((prev) => [
+      ...prev,
+      {
+        id: makeSectionId(),
+        title: `第${prev.length + 1}章`,
+        startNumber: "1",
+        endNumber: "30",
+      },
+    ]);
+  };
+
+  const handleUpdateSection = (
+    id: string,
+    field: keyof Omit<SectionDraft, "id">,
+    value: string
+  ) => {
+    setSections((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, [field]: value } : s))
+    );
+  };
+
+  const handleRemoveSection = (id: string) => {
+    setSections((prev) => (prev.length > 1 ? prev.filter((s) => s.id !== id) : prev));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -83,25 +139,79 @@ function BookFormSheetBody({
       return;
     }
 
-    const start = Number.parseInt(startNumber, 10);
-    const end = Number.parseInt(endNumber, 10);
     const limit = Number.parseInt(dailyLimit, 10);
-
-    if (!Number.isFinite(start) || start < 1) {
-      setError("開始番号は 1 以上の整数で入力してください");
-      return;
-    }
-    if (!Number.isFinite(end) || end < start) {
-      setError("終了番号は開始番号以上の整数で入力してください");
-      return;
-    }
-    if (end - start + 1 > 10000) {
-      setError("問題数の上限は1冊あたり10,000問までです");
-      return;
-    }
     if (!Number.isFinite(limit) || limit < 0) {
       setError("1日の復習上限は 0 以上の整数で入力してください（0=無制限）");
       return;
+    }
+
+    let finalStart = 1;
+    let finalEnd = 1;
+    let finalSections: BookSection[] | undefined;
+
+    if (useSections) {
+      if (sections.length === 0) {
+        setError("章を1つ以上登録してください");
+        return;
+      }
+      const parsedSections: BookSection[] = [];
+      let totalProblems = 0;
+      let minStart = Number.MAX_SAFE_INTEGER;
+      let maxEnd = 0;
+
+      for (let i = 0; i < sections.length; i++) {
+        const draft = sections[i];
+        const secTitle = draft.title.trim();
+        const sStart = Number.parseInt(draft.startNumber, 10);
+        const sEnd = Number.parseInt(draft.endNumber, 10);
+        if (!secTitle) {
+          setError(`${i + 1}番目の章名を入力してください`);
+          return;
+        }
+        if (!Number.isFinite(sStart) || sStart < 1) {
+          setError(`「${secTitle}」の開始番号は 1 以上で入力してください`);
+          return;
+        }
+        if (!Number.isFinite(sEnd) || sEnd < sStart) {
+          setError(`「${secTitle}」の終了番号は開始番号以上で入力してください`);
+          return;
+        }
+        totalProblems += sEnd - sStart + 1;
+        minStart = Math.min(minStart, sStart);
+        maxEnd = Math.max(maxEnd, sEnd);
+        parsedSections.push({
+          id: draft.id,
+          title: secTitle,
+          startNumber: sStart,
+          endNumber: sEnd,
+        });
+      }
+
+      if (totalProblems > 10000) {
+        setError("全章合計の問題数上限は1冊あたり10,000問までです");
+        return;
+      }
+
+      finalStart = minStart;
+      finalEnd = maxEnd;
+      finalSections = parsedSections;
+    } else {
+      const start = Number.parseInt(startNumber, 10);
+      const end = Number.parseInt(endNumber, 10);
+      if (!Number.isFinite(start) || start < 1) {
+        setError("開始番号は 1 以上の整数で入力してください");
+        return;
+      }
+      if (!Number.isFinite(end) || end < start) {
+        setError("終了番号は開始番号以上の整数で入力してください");
+        return;
+      }
+      if (end - start + 1 > 10000) {
+        setError("問題数の上限は1冊あたり10,000問までです");
+        return;
+      }
+      finalStart = start;
+      finalEnd = end;
     }
 
     setSubmitting(true);
@@ -109,8 +219,9 @@ function BookFormSheetBody({
       if (book) {
         await updateBook(book.id, {
           title: trimmedTitle,
-          startNumber: start,
-          endNumber: end,
+          startNumber: finalStart,
+          endNumber: finalEnd,
+          sections: finalSections,
           mode,
           graduationStreak,
           dailyLimit: limit,
@@ -119,8 +230,9 @@ function BookFormSheetBody({
       } else {
         const created = await createBook({
           title: trimmedTitle,
-          startNumber: start,
-          endNumber: end,
+          startNumber: finalStart,
+          endNumber: finalEnd,
+          sections: finalSections,
           mode,
           graduationStreak,
           dailyLimit: limit,
@@ -185,48 +297,153 @@ function BookFormSheetBody({
             />
           </div>
 
-          <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <label className="text-sm font-semibold text-slate-700">
-                問題番号の範囲
+          {!isEditing && (
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                番号の付け方
               </label>
-              <span className="text-xs text-slate-400">番号のみ登録</span>
-            </div>
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                value={startNumber}
-                onChange={(e) => setStartNumber(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-base font-semibold tabular-nums text-slate-900 outline-none focus:border-blue-500 focus:bg-white"
-              />
-              <span className="text-slate-400">〜</span>
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                value={endNumber}
-                onChange={(e) => setEndNumber(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-base font-semibold tabular-nums text-slate-900 outline-none focus:border-blue-500 focus:bg-white"
-              />
-            </div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {RANGE_PRESETS.map((preset) => (
+              <div className="grid grid-cols-2 gap-2">
                 <button
-                  key={preset}
                   type="button"
-                  onClick={() => {
-                    setStartNumber("1");
-                    setEndNumber(String(preset));
-                  }}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                  onClick={() => setUseSections(false)}
+                  className={`rounded-xl border py-2.5 text-xs font-bold transition ${
+                    !useSections
+                      ? "border-blue-600 bg-blue-50 text-blue-700 ring-1 ring-blue-600"
+                      : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                  }`}
                 >
-                  1〜{preset}問
+                  通し番号のみ（1〜1000など）
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => setUseSections(true)}
+                  className={`rounded-xl border py-2.5 text-xs font-bold transition ${
+                    useSections
+                      ? "border-blue-600 bg-blue-50 text-blue-700 ring-1 ring-blue-600"
+                      : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  章・パート分け（章ごとに1〜）
+                </button>
+              </div>
             </div>
-          </div>
+          )}
+
+          {useSections ? (
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label className="text-sm font-semibold text-slate-700">
+                  章・パート一覧
+                </label>
+                <span className="text-xs text-slate-400">番号範囲のみ登録</span>
+              </div>
+              <div className="space-y-2">
+                {sections.map((sec, idx) => (
+                  <div
+                    key={sec.id}
+                    className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3"
+                  >
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={sec.title}
+                        onChange={(e) =>
+                          handleUpdateSection(sec.id, "title", e.target.value)
+                        }
+                        placeholder={`第${idx + 1}章 / Test ${idx + 1}`}
+                        maxLength={30}
+                        className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-900 outline-none focus:border-blue-500"
+                      />
+                      {sections.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveSection(sec.id)}
+                          aria-label="章を削除"
+                          className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        value={sec.startNumber}
+                        onChange={(e) =>
+                          handleUpdateSection(sec.id, "startNumber", e.target.value)
+                        }
+                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-center text-sm font-semibold tabular-nums text-slate-900 outline-none focus:border-blue-500"
+                      />
+                      <span className="text-xs text-slate-400">〜</span>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        value={sec.endNumber}
+                        onChange={(e) =>
+                          handleUpdateSection(sec.id, "endNumber", e.target.value)
+                        }
+                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-center text-sm font-semibold tabular-nums text-slate-900 outline-none focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={handleAddSection}
+                className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-700 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700"
+              >
+                <Plus className="h-4 w-4" />
+                章を追加
+              </button>
+            </div>
+          ) : (
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label className="text-sm font-semibold text-slate-700">
+                  問題番号の範囲
+                </label>
+                <span className="text-xs text-slate-400">番号のみ登録</span>
+              </div>
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  value={startNumber}
+                  onChange={(e) => setStartNumber(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-base font-semibold tabular-nums text-slate-900 outline-none focus:border-blue-500 focus:bg-white"
+                />
+                <span className="text-slate-400">〜</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  value={endNumber}
+                  onChange={(e) => setEndNumber(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-base font-semibold tabular-nums text-slate-900 outline-none focus:border-blue-500 focus:bg-white"
+                />
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {RANGE_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      setStartNumber("1");
+                      setEndNumber(String(preset));
+                    }}
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                  >
+                    1〜{preset}問
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="mb-2 block text-sm font-semibold text-slate-700">

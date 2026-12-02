@@ -43,6 +43,22 @@ function validateBook(item: unknown, index: number): Book {
   ) {
     throw new Error(`教材データ(${index + 1}件目)に必須項目の欠落または不正な値があります`);
   }
+  if (item.sections !== undefined) {
+    if (!Array.isArray(item.sections)) {
+      throw new Error(`教材データ(${index + 1}件目)の章データの形式が不正です`);
+    }
+    for (const sec of item.sections) {
+      if (
+        !isObjectRecord(sec) ||
+        typeof sec.id !== "string" ||
+        typeof sec.title !== "string" ||
+        typeof sec.startNumber !== "number" ||
+        typeof sec.endNumber !== "number"
+      ) {
+        throw new Error(`教材データ(${index + 1}件目)の章定義が不正です`);
+      }
+    }
+  }
   return item as unknown as Book;
 }
 

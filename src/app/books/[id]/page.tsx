@@ -27,6 +27,11 @@ interface TabRange {
   start: number;
   end: number;
   label: string;
+  sectionId: string | null;
+}
+
+function getProblemKey(sectionId: string | null | undefined, num: number): string {
+  return `${sectionId ?? ""}::${num}`;
 }
 
 interface GridSnackbar {
@@ -52,9 +57,19 @@ export default function BookGridPage() {
   }, [bookId]);
 
   const book = data?.book ?? null;
+  const hasSections = Boolean(book?.sections && book.sections.length > 0);
 
   const tabs: TabRange[] = useMemo(() => {
     if (!book) return [];
+    if (book.sections && book.sections.length > 0) {
+      return book.sections.map((sec, idx) => ({
+        index: idx,
+        start: sec.startNumber,
+        end: sec.endNumber,
+        label: sec.title,
+        sectionId: sec.id,
+      }));
+    }
     const list: TabRange[] = [];
     let current = book.startNumber;
     let idx = 0;
@@ -65,6 +80,7 @@ export default function BookGridPage() {
         start: current,
         end,
         label: `${current}-${end}`,
+        sectionId: null,
       });
       current = end + 1;
       idx++;
@@ -76,6 +92,11 @@ export default function BookGridPage() {
 
   const defaultTabIdx = useMemo(() => {
     if (!book || tabs.length === 0) return 0;
+    if (book.sections && book.sections.length > 0) {
+      if (!book.bookmarkSectionId) return 0;
+      const secIdx = tabs.findIndex((t) => t.sectionId === book.bookmarkSectionId);
+      return secIdx >= 0 ? secIdx : 0;
+    }
     const focusNum =
       book.bookmarkNumber !== null
         ? Math.min(book.bookmarkNumber + 1, book.endNumber)
@@ -91,6 +112,9 @@ export default function BookGridPage() {
   const [showEditBook, setShowEditBook] = useState(false);
   const [showBookmarkModal, setShowBookmarkModal] = useState(false);
   const [bookmarkInput, setBookmarkInput] = useState("");
+  const [bookmarkModalSectionId, setBookmarkModalSectionId] = useState<string | null>(
+    null
+  );
   const [bookmarkPickMode, setBookmarkPickMode] = useState(false);
   const [sessionAddedCount, setSessionAddedCount] = useState(0);
   const [confirmReactivate, setConfirmReactivate] = useState<Problem | null>(null);
@@ -113,11 +137,11 @@ export default function BookGridPage() {
     };
   }, []);
 
-  const problemByNumber = useMemo(() => {
-    const map = new Map<number, Problem>();
+  const problemByKey = useMemo(() => {
+    const map = new Map<string, Problem>();
     if (!data) return map;
     for (const p of data.problems) {
-      map.set(p.number, p);
+      map.set(getProblemKey(p.sectionId, p.number), p);
     }
     return map;
   }, [data]);
@@ -163,23 +187,30 @@ export default function BookGridPage() {
     : [];
 
   const handleNumberTap = async (num: number) => {
+    const currentSectionId = currentTab?.sectionId ?? null;
     if (bookmarkPickMode) {
-      await updateBookmark(book.id, num);
+      await updateBookmark(book.id, num, currentSectionId);
       setBookmarkPickMode(false);
       showSnackbar({
-        message: `しおりを No.${num} まで済 に設定しました`,
+        message:
+          hasSections && currentTab
+            ? `しおりを ${currentTab.label} No.${num} まで済 に設定しました`
+            : `しおりを No.${num} まで済 に設定しました`,
         previousProblem: null,
       });
       return;
     }
 
-    const existing = problemByNumber.get(num);
+    const existing = problemByKey.get(getProblemKey(currentSectionId, num));
 
     if (!existing) {
-      const res = await markProblemWrong(book, num);
+      const res = await markProblemWrong(book, num, new Date(), currentSectionId);
       setSessionAddedCount((c) => c + 1);
       showSnackbar({
-        message: `No.${num} を × 復習に追加（明日から復習）`,
+        message:
+          hasSections && currentTab
+            ? `${currentTab.label} No.${num} を × 復習に追加（明日から復習）`
+            : `No.${num} を × 復習に追加（明日から復習）`,
         previousProblem: res.previousProblem,
         createdId: res.previousProblem ? undefined : res.currentProblem.id,
       });
@@ -202,7 +233,12 @@ export default function BookGridPage() {
 
   const handleConfirmReactivate = async () => {
     if (!confirmReactivate) return;
-    const res = await markProblemWrong(book, confirmReactivate.number);
+    const res = await markProblemWrong(
+      book,
+      confirmReactivate.number,
+      new Date(),
+      confirmReactivate.sectionId ?? null
+    );
     setSessionAddedCount((c) => c + 1);
     setConfirmReactivate(null);
     showSnackbar({
@@ -218,27 +254,69 @@ export default function BookGridPage() {
   };
 
   const openBookmarkEditor = () => {
+    const initialSecId = hasSections
+      ? (book.bookmarkSectionId ?? currentTab?.sectionId ?? book.sections?.[0]?.id ?? null)
+      : null;
+    const targetSec =
+      hasSections && initialSecId
+        ? book.sections?.find((s) => s.id === initialSecId)
+        : null;
+    setBookmarkModalSectionId(initialSecId);
     setBookmarkInput(
       book.bookmarkNumber !== null
         ? String(book.bookmarkNumber)
-        : String(book.startNumber)
+        : String(targetSec ? targetSec.startNumber : book.startNumber)
     );
     setShowBookmarkModal(true);
   };
 
   const handleSaveBookmarkModal = async (value: number | null) => {
     if (value !== null) {
-      const clamped = Math.max(book.startNumber, Math.min(book.endNumber, value));
-      await updateBookmark(book.id, clamped);
-      const tabIdx = tabs.findIndex(
-        (t) => clamped >= t.start && clamped <= t.end
-      );
-      if (tabIdx >= 0) setSelectedTabIdx(tabIdx);
+      if (hasSections && book.sections) {
+        const targetSec =
+          book.sections.find((s) => s.id === bookmarkModalSectionId) ??
+          book.sections[0];
+        const clamped = Math.max(
+          targetSec.startNumber,
+          Math.min(targetSec.endNumber, value)
+        );
+        await updateBookmark(book.id, clamped, targetSec.id);
+        const tabIdx = tabs.findIndex((t) => t.sectionId === targetSec.id);
+        if (tabIdx >= 0) setSelectedTabIdx(tabIdx);
+      } else {
+        const clamped = Math.max(book.startNumber, Math.min(book.endNumber, value));
+        await updateBookmark(book.id, clamped, null);
+        const tabIdx = tabs.findIndex(
+          (t) => clamped >= t.start && clamped <= t.end
+        );
+        if (tabIdx >= 0) setSelectedTabIdx(tabIdx);
+      }
     } else {
-      await updateBookmark(book.id, null);
+      await updateBookmark(book.id, null, null);
     }
     setShowBookmarkModal(false);
   };
+
+  const bookmarkSectionIdx =
+    hasSections && book.bookmarkSectionId && book.sections
+      ? book.sections.findIndex((s) => s.id === book.bookmarkSectionId)
+      : -1;
+
+  const bookmarkDisplayLabel = (() => {
+    if (book.bookmarkNumber === null) return "しおり：未設定";
+    if (hasSections && bookmarkSectionIdx >= 0 && book.sections) {
+      return `しおり：${book.sections[bookmarkSectionIdx].title} No.${book.bookmarkNumber} まで済`;
+    }
+    return `しおり：No.${book.bookmarkNumber} まで済`;
+  })();
+
+  const modalTargetSection =
+    hasSections && book.sections
+      ? (book.sections.find((s) => s.id === bookmarkModalSectionId) ??
+          book.sections[0])
+      : null;
+  const modalMin = modalTargetSection ? modalTargetSection.startNumber : book.startNumber;
+  const modalMax = modalTargetSection ? modalTargetSection.endNumber : book.endNumber;
 
   return (
     <div className="flex flex-1 flex-col pb-24">
@@ -275,11 +353,7 @@ export default function BookGridPage() {
             className="inline-flex min-w-0 items-center gap-1.5 text-left text-xs font-bold text-slate-700"
           >
             <Bookmark className="h-4 w-4 shrink-0 text-blue-600" />
-            <span className="truncate">
-              {book.bookmarkNumber !== null
-                ? `しおり：No.${book.bookmarkNumber} まで済`
-                : "しおり：未設定"}
-            </span>
+            <span className="truncate">{bookmarkDisplayLabel}</span>
             <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
               変更
             </span>
@@ -308,10 +382,12 @@ export default function BookGridPage() {
         <div className="no-scrollbar flex gap-1.5 overflow-x-auto border-t border-slate-100 bg-slate-50 px-3 py-2">
           {tabs.map((tab) => {
             const active = tab.index === safeTabIdx;
-            const hasBookmark =
-              book.bookmarkNumber !== null &&
-              book.bookmarkNumber >= tab.start &&
-              book.bookmarkNumber <= tab.end;
+            const hasBookmark = hasSections
+              ? book.bookmarkNumber !== null &&
+                book.bookmarkSectionId === tab.sectionId
+              : book.bookmarkNumber !== null &&
+                book.bookmarkNumber >= tab.start &&
+                book.bookmarkNumber <= tab.end;
             return (
               <button
                 key={tab.index}
@@ -355,12 +431,20 @@ export default function BookGridPage() {
       <main className="px-4 pt-3">
         <div className="grid grid-cols-5 gap-2">
           {numbersInTab.map((num) => {
-            const problem = problemByNumber.get(num);
-            const isBookmark = book.bookmarkNumber === num;
+            const currentSectionId = currentTab?.sectionId ?? null;
+            const problem = problemByKey.get(getProblemKey(currentSectionId, num));
+            const isBookmark =
+              book.bookmarkNumber === num &&
+              (!hasSections || book.bookmarkSectionId === currentSectionId);
             const isPassed =
               !problem &&
               book.bookmarkNumber !== null &&
-              num <= book.bookmarkNumber;
+              (hasSections
+                ? bookmarkSectionIdx >= 0 &&
+                  (safeTabIdx < bookmarkSectionIdx ||
+                    (safeTabIdx === bookmarkSectionIdx &&
+                      num <= book.bookmarkNumber))
+                : num <= book.bookmarkNumber);
 
             let cardStyle =
               "border-slate-200 bg-white text-slate-700 hover:border-slate-300";
@@ -467,15 +551,35 @@ export default function BookGridPage() {
               </button>
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              新規で何番まで解き終えたかを記録します（{book.startNumber}〜
-              {book.endNumber}）
+              新規で何番まで解き終えたかを記録します（{modalMin}〜{modalMax}）
             </p>
+
+            {hasSections && book.sections && (
+              <select
+                value={modalTargetSection?.id ?? ""}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setBookmarkModalSectionId(nextId);
+                  const nextSec = book.sections?.find((s) => s.id === nextId);
+                  if (nextSec) {
+                    setBookmarkInput(String(nextSec.startNumber));
+                  }
+                }}
+                className="mt-3 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-900 outline-none focus:border-blue-500 focus:bg-white"
+              >
+                {book.sections.map((sec) => (
+                  <option key={sec.id} value={sec.id}>
+                    {sec.title}（{sec.startNumber}〜{sec.endNumber}）
+                  </option>
+                ))}
+              </select>
+            )}
 
             <input
               type="number"
               inputMode="numeric"
-              min={book.startNumber}
-              max={book.endNumber}
+              min={modalMin}
+              max={modalMax}
               value={bookmarkInput}
               onChange={(e) => setBookmarkInput(e.target.value)}
               className="mt-3 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-xl font-extrabold tabular-nums text-slate-900 outline-none focus:border-blue-500 focus:bg-white"
@@ -490,8 +594,8 @@ export default function BookGridPage() {
                     const base =
                       Number.parseInt(bookmarkInput, 10) ||
                       book.bookmarkNumber ||
-                      book.startNumber - 1;
-                    const next = Math.min(book.endNumber, base + delta);
+                      modalMin - 1;
+                    const next = Math.min(modalMax, base + delta);
                     setBookmarkInput(String(next));
                   }}
                   className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-700"

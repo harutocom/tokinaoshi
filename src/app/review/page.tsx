@@ -19,6 +19,7 @@ import {
   REVIEW_MODES,
   buildBookDailyQueue,
   getCorrectButtonPreview,
+  getSectionTitle,
   getWrongButtonPreview,
 } from "@/lib/scheduler";
 import type { Book, Problem, ReviewResult } from "@/types/models";
@@ -303,9 +304,21 @@ function ReviewSessionContent() {
               </div>
 
               <div className="mt-6">
-                <p className="text-xs font-bold tracking-widest text-slate-400 uppercase">
-                  Question
-                </p>
+                {(() => {
+                  const secTitle = getSectionTitle(
+                    currentItem.book,
+                    currentItem.problem.sectionId
+                  );
+                  return secTitle ? (
+                    <p className="mb-1 inline-block rounded-lg bg-blue-50 px-2.5 py-0.5 text-xs font-extrabold text-blue-700">
+                      {secTitle}
+                    </p>
+                  ) : (
+                    <p className="text-xs font-bold tracking-widest text-slate-400 uppercase">
+                      Question
+                    </p>
+                  );
+                })()}
                 <p className="font-display mt-1 text-6xl font-extrabold tracking-tight tabular-nums text-slate-900">
                   No.{currentItem.problem.number}
                 </p>
