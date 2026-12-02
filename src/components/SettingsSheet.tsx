@@ -114,11 +114,13 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
               <span>スマホのホーム画面に追加する（推奨）</span>
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              現在の学習データはこの端末のブラウザ内に保存されます。特に iPhone の Safari
-              は、通常のタブのまま7日間開かないとブラウザ内データが自動削除される仕様があるため、ホーム画面に追加してアプリとして使うのがおすすめです。
+              現在の学習データはこの端末のブラウザ内に保存されます。特に iPhone
+              では通常のタブのまま7日間開かないとブラウザ内データが自動削除される仕様があり、通常タブとホーム画面アプリでは保存領域も分かれるため、早めのホーム画面追加（または下の JSON バックアップでの移行）がおすすめです。
             </p>
             <ol className="mt-2.5 space-y-1 text-xs font-medium text-slate-700">
-              <li>1. Safari（Android は Chrome）の「共有 / メニュー」を開く</li>
+              <li>
+                1. iPhone は Safari・Chrome どちらの共有ボタン（□↑）からも追加できます（Android は Chrome の右上メニュー ⋮）
+              </li>
               <li>2.「ホーム画面に追加」をタップ</li>
               <li>3. 右上の「追加」を押すとアプリのように全画面で使えます</li>
             </ol>

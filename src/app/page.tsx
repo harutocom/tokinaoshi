@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
@@ -10,9 +10,9 @@ import {
   Play,
   Plus,
   Settings,
-  Sparkles,
 } from "lucide-react";
 import { BookFormSheet } from "@/components/BookFormSheet";
+import { OnboardingFlow } from "@/components/OnboardingFlow";
 import { SettingsSheet } from "@/components/SettingsSheet";
 import { getTodayDateStr } from "@/lib/date";
 import { db } from "@/lib/db";
@@ -35,6 +35,10 @@ interface BookSummary {
 export default function HomePage() {
   const [showAddBook, setShowAddBook] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+
+  useEffect(() => {
+    void navigator.storage?.persist?.().catch(() => {});
+  }, []);
 
   const snapshot = useLiveQuery(async () => {
     const todayStr = getTodayDateStr();
@@ -147,27 +151,7 @@ export default function HomePage() {
           </div>
         ) : summary.items.length === 0 ? (
           /* 初回オンボーディング */
-          <section className="rounded-3xl border border-blue-100 bg-white p-6 text-center shadow-sm">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-              <Sparkles className="h-7 w-7" />
-            </div>
-            <h2 className="mt-4 text-xl font-extrabold text-slate-900">
-              まずは1冊、登録してみよう
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              問題文や写真はいりません。紙やPDFの問題集で間違えた
-              <span className="font-bold text-slate-800">「番号だけ」</span>
-              を1タップで記録すると、忘却曲線に合わせて今日やる問題を出してくれます。
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowAddBook(true)}
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 py-3.5 text-base font-bold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99]"
-            >
-              <Plus className="h-5 w-5" />
-              最初の教材を登録する
-            </button>
-          </section>
+          <OnboardingFlow onStartAddBook={() => setShowAddBook(true)} />
         ) : (
           <>
             {/* 今日の復習ヒーローカード */}
