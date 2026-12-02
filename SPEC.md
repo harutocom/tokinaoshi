@@ -65,8 +65,8 @@
 
 1. **ホーム (`/`)**
    - 今日の復習ヒーローカード（全教材合算の残件数・自動スライド注記・`今日の復習をはじめる` ボタン）
-   - 教材一覧カード（しおり進捗バー、今日/復習中/卒業件数、`× を登録` / `復習` ボタン）
-   - 教材0件時のオンボーディング
+   - 教材一覧カード（しおり進捗バー、今日/復習中/卒業件数、カード上部タップ（`›`）で番号グリッドへ遷移・下部は `復習` ボタンのみ）
+   - 教材0件時の2ステップオンボーディング（使い方3ステップ → PWAホーム画面追加ガイド。PWAスタンドアロン起動時は自動スキップ、`beforeinstallprompt` / `storage.persist()` 対応）
 2. **問題番号グリッド (`/books/[id]`)**
    - スティッキー戻るヘッダー・教材編集ボタン
    - しおりバー（数値変更モーダル・`しおり指定モード` トグル）
@@ -79,7 +79,7 @@
    - 卒業時の紙吹雪演出、完了サマリー画面
 4. **モーダル・シート**
    - `BookFormSheet`: 教材の追加・編集・削除（番号レンジクイックボタンは数値のみ。著作権配慮で市販本の目次プリセットは収録しない）
-   - `SettingsSheet`: JSONエクスポート・インポート（バリデーション付き）、iOS Safari「ホーム画面に追加」ガイド
+   - `SettingsSheet`: JSONエクスポート・インポート（バリデーション付き）、iPhone（Safari / Chrome 両対応）・Android Chrome 向け「ホーム画面に追加」ガイド（iOS で通常タブとホーム画面アプリの保存領域が分かれる旨の注記を含む）
 
 ---
 
@@ -87,9 +87,9 @@
 
 すべての主要レコードに `UUID`・`createdAt`・`updatedAt`・`deletedAt`（論理削除）を持たせ、Phase 2のクラウド同期とPhase 3の卒業問題掘り起こし（`graduatedAt`・`ReviewLog`）を破壊的変更なしで追加できる構造にする。
 
-- **`books`**: `id`, `title`, `startNumber`, `endNumber`, `mode`, `graduationStreak`, `dailyLimit`, `bookmarkNumber`, `sortOrder`, `createdAt`, `updatedAt`, `deletedAt`
-- **`problems`**: `id`, `bookId`, `number`, `status`, `streak`, `wrongCount`, `reviewCount`, `nextReviewDate`, `lastReviewedAt`, `graduatedAt`, `createdAt`, `updatedAt`, `deletedAt`
-- **`reviewLogs`**: `id`, `bookId`, `problemId`, `problemNumber`, `result`, `streakBefore`, `streakAfter`, `graduated`, `reviewedAt`, `reviewDate`
+- **`books`**: `id`, `title`, `startNumber`, `endNumber`, `sections?` (`{ id, title, startNumber, endNumber }[]`), `mode`, `graduationStreak`, `dailyLimit`, `bookmarkNumber`, `bookmarkSectionId?`, `sortOrder`, `createdAt`, `updatedAt`, `deletedAt`
+- **`problems`**: `id`, `bookId`, `sectionId?`, `number`, `status`, `streak`, `wrongCount`, `reviewCount`, `nextReviewDate`, `lastReviewedAt`, `graduatedAt`, `createdAt`, `updatedAt`, `deletedAt`
+- **`reviewLogs`**: `id`, `bookId`, `problemId`, `sectionId?`, `sectionTitle?`, `problemNumber`, `result`, `streakBefore`, `streakAfter`, `graduated`, `reviewedAt`, `reviewDate`
 
 ---
 
