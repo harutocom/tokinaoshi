@@ -6,7 +6,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import {
   Bookmark,
   CheckCircle2,
-  Grid3X3,
+  ChevronRight,
   Play,
   Plus,
   Settings,
@@ -242,94 +242,95 @@ export default function HomePage() {
                         key={book.id}
                         className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <h3 className="truncate text-base font-extrabold text-slate-900">
-                              {book.title}
-                            </h3>
-                            <p className="mt-0.5 text-xs text-slate-500">
-                              {book.sections && book.sections.length > 0
-                                ? `${book.sections.length}章・全${progress.totalCount}問`
-                                : `No.${book.startNumber}〜${book.endNumber}`}{" "}
-                              ・ {book.graduationStreak}連続○で卒業
-                            </p>
-                          </div>
-                          <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700">
-                            {modeCfg.icon} {modeCfg.shortLabel}
-                          </span>
-                        </div>
-
-                        {/* しおり進捗バー */}
-                        <div className="mt-3 rounded-xl bg-slate-50 p-2.5">
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="inline-flex min-w-0 items-center gap-1 truncate font-semibold text-slate-700">
-                              <Bookmark className="h-3.5 w-3.5 shrink-0 text-blue-600" />
-                              <span className="truncate">
-                                {progress.bookmarkLabel
-                                  ? `しおり ${progress.bookmarkLabel}（${progress.percent}%）`
-                                  : `しおり未設定（全${progress.totalCount}問）`}
+                        <Link
+                          href={`/books/${book.id}`}
+                          className="group -mx-2 -mt-2 block rounded-xl p-2 transition hover:bg-slate-50/80 active:bg-slate-100/70"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <h3 className="truncate text-base font-extrabold text-slate-900 group-hover:text-blue-700">
+                                {book.title}
+                              </h3>
+                              <p className="mt-0.5 text-xs text-slate-500">
+                                {book.sections && book.sections.length > 0
+                                  ? `${book.sections.length}章・全${progress.totalCount}問`
+                                  : `No.${book.startNumber}〜${book.endNumber}`}{" "}
+                                ・ {book.graduationStreak}連続○で卒業
+                              </p>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700">
+                                {modeCfg.icon} {modeCfg.shortLabel}
                               </span>
-                            </span>
-                            <span className="shrink-0 font-bold text-blue-700">
-                              {progress.isCompleted
-                                ? "1周完了 🎉"
-                                : `次: ${progress.nextLabel}`}
-                            </span>
+                              <ChevronRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600" />
+                            </div>
                           </div>
-                          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                            <div
-                              className="h-full rounded-full bg-blue-600 transition-all"
-                              style={{ width: `${progress.percent}%` }}
-                            />
-                          </div>
-                        </div>
 
-                        {/* ステータス指標 */}
-                        <div className="mt-3 grid grid-cols-3 divide-x divide-slate-100 text-center">
-                          <div>
-                            <div className="text-[11px] text-slate-500">今日</div>
-                            <div className="font-display text-base font-bold tabular-nums text-blue-600">
-                              {queueCount}
-                              {overflowCount > 0 && (
-                                <span className="ml-0.5 text-[11px] font-medium text-slate-400">
-                                  (+{overflowCount})
+                          {/* しおり進捗バー */}
+                          <div className="mt-3 rounded-xl bg-slate-50 p-2.5">
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="inline-flex min-w-0 items-center gap-1 truncate font-semibold text-slate-700">
+                                <Bookmark className="h-3.5 w-3.5 shrink-0 text-blue-600" />
+                                <span className="truncate">
+                                  {progress.bookmarkLabel
+                                    ? `しおり ${progress.bookmarkLabel}（${progress.percent}%）`
+                                    : `しおり未設定（全${progress.totalCount}問）`}
                                 </span>
-                              )}
+                              </span>
+                              <span className="shrink-0 font-bold text-blue-700">
+                                {progress.isCompleted
+                                  ? "1周完了 🎉"
+                                  : `次: ${progress.nextLabel}`}
+                              </span>
+                            </div>
+                            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                              <div
+                                className="h-full rounded-full bg-blue-600 transition-all"
+                                style={{ width: `${progress.percent}%` }}
+                              />
                             </div>
                           </div>
-                          <div>
-                            <div className="text-[11px] text-slate-500">復習中×</div>
-                            <div className="font-display text-base font-bold tabular-nums text-rose-600">
-                              {activeCount}
+
+                          {/* ステータス指標 */}
+                          <div className="mt-3 grid grid-cols-3 divide-x divide-slate-100 text-center">
+                            <div>
+                              <div className="text-[11px] text-slate-500">今日</div>
+                              <div className="font-display text-base font-bold tabular-nums text-blue-600">
+                                {queueCount}
+                                {overflowCount > 0 && (
+                                  <span className="ml-0.5 text-[11px] font-medium text-slate-400">
+                                    (+{overflowCount})
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-[11px] text-slate-500">復習中×</div>
+                              <div className="font-display text-base font-bold tabular-nums text-rose-600">
+                                {activeCount}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-[11px] text-slate-500">卒業✓</div>
+                              <div className="font-display text-base font-bold tabular-nums text-emerald-600">
+                                {graduatedCount}
+                              </div>
                             </div>
                           </div>
-                          <div>
-                            <div className="text-[11px] text-slate-500">卒業✓</div>
-                            <div className="font-display text-base font-bold tabular-nums text-emerald-600">
-                              {graduatedCount}
-                            </div>
-                          </div>
-                        </div>
+                        </Link>
 
                         {/* アクションボタン */}
-                        <div className="mt-3.5 grid grid-cols-2 gap-2.5">
-                          <Link
-                            href={`/books/${book.id}`}
-                            className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-bold text-slate-800 transition hover:bg-slate-50 active:scale-[0.99]"
-                          >
-                            <Grid3X3 className="h-4 w-4 text-rose-500" />
-                            × を登録
-                          </Link>
+                        <div className="mt-3">
                           {queueCount > 0 ? (
                             <Link
                               href={`/review?bookId=${book.id}`}
-                              className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 py-2.5 text-sm font-bold text-white shadow-2xs transition hover:bg-blue-700 active:scale-[0.99]"
+                              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-blue-600 py-2.5 text-sm font-bold text-white shadow-2xs transition hover:bg-blue-700 active:scale-[0.99]"
                             >
                               <Play className="h-4 w-4 fill-current" />
                               復習 ({queueCount})
                             </Link>
                           ) : (
-                            <div className="flex items-center justify-center rounded-xl bg-slate-100 py-2.5 text-sm font-semibold text-slate-400">
+                            <div className="flex w-full items-center justify-center rounded-xl bg-slate-100 py-2.5 text-sm font-semibold text-slate-400">
                               今日の復習なし
                             </div>
                           )}
