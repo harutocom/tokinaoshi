@@ -1,15 +1,61 @@
 import type { Metadata, Viewport } from "next";
+import {
+  SITE_DEFAULT_TITLE,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  getSiteUrl,
+} from "@/lib/site";
 import "./globals.css";
 
+const siteUrl = getSiteUrl();
+
 export const metadata: Metadata = {
-  title: "トキナオシ | 紙・PDF教材の解き直し管理",
-  description:
-    "紙やPDFの問題集で間違えた番号だけ1タップ登録。忘却曲線と連続○卒業で効率よく解き直す軽量PWA",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: SITE_DEFAULT_TITLE,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  keywords: [
+    "トキナオシ",
+    "解き直し",
+    "参考書 周回",
+    "問題集 復習",
+    "間違えた問題 管理",
+    "忘却曲線 アプリ",
+    "資格勉強",
+    "TOEIC",
+  ],
+  alternates: {
+    canonical: "/",
+  },
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "トキナオシ",
+    title: SITE_NAME,
+  },
+  openGraph: {
+    type: "website",
+    locale: "ja_JP",
+    siteName: SITE_NAME,
+    title: SITE_DEFAULT_TITLE,
+    description: SITE_DESCRIPTION,
+    url: "/",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "トキナオシ — 間違えた番号だけ、1タップで忘却曲線ループ。",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_DEFAULT_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ["/og-image.png"],
   },
   icons: {
     icon: [
@@ -17,7 +63,9 @@ export const metadata: Metadata = {
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
   },
 };
 
@@ -36,9 +84,7 @@ export default function RootLayout({
   return (
     <html lang="ja" className="h-full antialiased">
       <body className="min-h-dvh bg-[#F8FAFC] text-[#0F172A] font-sans selection:bg-blue-100">
-        <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-[#F8FAFC]">
-          {children}
-        </div>
+        {children}
       </body>
     </html>
   );

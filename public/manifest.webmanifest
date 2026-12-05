@@ -2,7 +2,7 @@
   "name": "トキナオシ | 紙・PDF教材の解き直し管理",
   "short_name": "トキナオシ",
   "description": "紙やPDFの問題集で間違えた番号だけ1タップ登録。忘却曲線と連続○卒業で効率よく解き直す軽量PWA",
-  "start_url": "/",
+  "start_url": "/app",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#F8FAFC",

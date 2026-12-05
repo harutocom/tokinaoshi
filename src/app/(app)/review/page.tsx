@@ -261,7 +261,7 @@ function ReviewSessionContent() {
       <header className="pt-safe sticky top-0 z-20 border-b border-slate-200/80 bg-[#F8FAFC]/95 backdrop-blur-md">
         <div className="flex items-center justify-between gap-2 px-3 py-2.5">
           <Link
-            href="/"
+            href="/app"
             className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-bold text-slate-700 hover:bg-slate-200/60"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -507,7 +507,7 @@ function ReviewSessionContent() {
                 </button>
               )}
               <Link
-                href="/"
+                href="/app"
                 className="flex w-full items-center justify-center rounded-2xl bg-slate-900 py-3.5 text-base font-bold text-white hover:bg-slate-800"
               >
                 ホームに戻る

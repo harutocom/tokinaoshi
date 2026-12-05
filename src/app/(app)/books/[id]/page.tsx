@@ -167,7 +167,7 @@ export default function BookGridPage() {
           教材が見つかりませんでした
         </p>
         <Link
-          href="/"
+          href="/app"
           className="mt-4 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white"
         >
           ホームに戻る
@@ -324,7 +324,7 @@ export default function BookGridPage() {
       <header className="pt-safe sticky top-0 z-20 border-b border-slate-200/80 bg-[#F8FAFC]/95 backdrop-blur-md">
         <div className="flex items-center justify-between gap-2 px-3 py-2.5">
           <Link
-            href="/"
+            href="/app"
             className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-bold text-slate-700 hover:bg-slate-200/60"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -520,7 +520,7 @@ export default function BookGridPage() {
             復習中: <span className="font-bold text-slate-800">{activeCount}問</span>
           </div>
           <Link
-            href="/"
+            href="/app"
             className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800"
           >
             完了して戻る
@@ -672,7 +672,7 @@ export default function BookGridPage() {
         open={showEditBook}
         book={book}
         onClose={() => setShowEditBook(false)}
-        onDeleted={() => router.push("/")}
+        onDeleted={() => router.push("/app")}
       />
     </div>
   );
