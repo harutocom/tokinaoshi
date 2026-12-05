@@ -10,22 +10,21 @@ import {
   Bookmark,
   Check,
   CheckCircle2,
-  Download,
   RotateCcw,
   Settings,
   SkipForward,
-  Smartphone,
   Sparkles,
   X,
 } from "lucide-react";
 import { BookFormSheet } from "@/components/BookFormSheet";
+import { PwaInstallGuideCard } from "@/components/PwaInstallGuideCard";
 import {
   type BeforeInstallPromptEvent,
   useIsStandalonePwa,
 } from "@/lib/pwa";
 import { TUTORIAL_DEFAULTS } from "@/lib/tutorial";
 
-type TutorialStage = "register" | "grid" | "review" | "done";
+type TutorialStage = "register" | "grid" | "review" | "done" | "pwa";
 
 const SPOTLIGHT_SHADOW = "shadow-[0_0_0_9999px_rgba(15,23,42,0.56)]";
 
@@ -82,6 +81,8 @@ export default function DemoTutorialPage() {
         return { label: "STEP 3 / 3", percent: 100 };
       case "done":
         return { label: "完了", percent: 100 };
+      case "pwa":
+        return { label: "ホーム画面追加", percent: 100 };
     }
   })();
 
@@ -113,7 +114,7 @@ export default function DemoTutorialPage() {
     setSelectedNumber(null);
   };
 
-  const showSpotlight = stage !== "done";
+  const showSpotlight = stage !== "done" && stage !== "pwa";
   const bookmarkNumber = 10;
 
   return (
@@ -434,7 +435,7 @@ export default function DemoTutorialPage() {
         </div>
       )}
 
-      {/* 完了画面（自動消去＋PWAホーム画面追加ガイド＋本番登録導線） */}
+      {/* 完了画面（自動消去＋PWAステップまたは本番登録への分岐） */}
       {stage === "done" && (
         <main className="flex flex-1 flex-col items-center justify-center px-4 py-6">
           <div className="w-full space-y-5 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
@@ -458,69 +459,66 @@ export default function DemoTutorialPage() {
               </p>
             </div>
 
-            {!isInstalledApp && (
-              <section className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 text-left">
-                <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
-                  <Smartphone className="h-4 w-4 text-blue-600" />
-                  <span>ホーム画面に追加する（おすすめ）</span>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-                  iPhone はブラウザタブとホーム画面アプリで
-                  <span className="font-bold">データの保存先が別</span>
-                  になります。自分の教材を登録する前に追加しておくと、データを引き継げて Safari の7日間自動削除も防げます。
-                </p>
-
-                {deferredPrompt && (
+            <div className="space-y-2.5">
+              {!isInstalledApp ? (
+                <>
                   <button
                     type="button"
-                    onClick={handleInstallPrompt}
-                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-2.5 text-xs font-bold text-blue-700 transition hover:bg-blue-50"
+                    onClick={() => setStage("pwa")}
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5 text-base font-extrabold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99]"
                   >
-                    <Download className="h-4 w-4" />
-                    ホーム画面に追加する
+                    つぎへ（ホーム画面に追加）
+                    <ArrowRight className="h-5 w-5" />
                   </button>
-                )}
-
-                <div className="mt-3 space-y-1.5 rounded-xl bg-white/90 p-3 text-xs text-slate-700">
-                  <p>
-                    <span className="font-bold text-slate-900">
-                      iPhone（Safari / Chrome）：
-                    </span>
-                    共有ボタン（□↑）→「ホーム画面に追加」→「追加」
-                  </p>
-                  <p>
-                    <span className="font-bold text-slate-900">
-                      Android（Chrome）：
-                    </span>
-                    右上メニュー（⋮）→「ホーム画面に追加」
-                  </p>
-                </div>
-              </section>
-            )}
-
-            <div className="space-y-2.5">
-              <Link
-                href="/app?add=1"
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5 text-base font-extrabold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99]"
-              >
-                自分の最初の1冊を登録する
-                <ArrowRight className="h-5 w-5" />
-              </Link>
-              <Link
-                href="/app"
-                className="flex w-full items-center justify-center rounded-2xl border border-slate-200 bg-white py-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
-              >
-                アプリホームを開く
-              </Link>
+                  <Link
+                    href="/app?add=1"
+                    className="flex w-full items-center justify-center py-2 text-xs font-semibold text-slate-500 transition hover:text-slate-800"
+                  >
+                    スキップして自分の教材を登録する
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/app?add=1"
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5 text-base font-extrabold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99]"
+                  >
+                    自分の最初の1冊を登録する
+                    <ArrowRight className="h-5 w-5" />
+                  </Link>
+                  <Link
+                    href="/app"
+                    className="flex w-full items-center justify-center rounded-2xl border border-slate-200 bg-white py-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                  >
+                    アプリホームを開く
+                  </Link>
+                </>
+              )}
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs font-semibold text-slate-500 hover:text-slate-800"
+                className="inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs font-semibold text-slate-400 hover:text-slate-700"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 もう一度体験する
               </button>
             </div>
+          </div>
+        </main>
+      )}
+
+      {/* 専用 PWA ホーム画面追加案内ステップ */}
+      {stage === "pwa" && (
+        <main className="flex flex-1 flex-col items-center justify-center px-4 py-6">
+          <div className="w-full">
+            <PwaInstallGuideCard
+              deferredPrompt={deferredPrompt}
+              onInstallPrompt={() => void handleInstallPrompt()}
+              primaryAction={{ type: "link", href: "/app?add=1" }}
+              backLabel="完了画面に戻る"
+              onBack={() => setStage("done")}
+              installed={isInstalledApp}
+            />
           </div>
         </main>
       )}
