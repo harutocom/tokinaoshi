@@ -1,20 +1,19 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
-  ArrowLeft,
-  ArrowRight,
   CheckCircle2,
-  Download,
+  PlayCircle,
   Plus,
   Smartphone,
   Sparkles,
 } from "lucide-react";
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
-}
+import { PwaInstallGuideCard } from "@/components/PwaInstallGuideCard";
+import {
+  type BeforeInstallPromptEvent,
+  useIsStandalonePwa,
+} from "@/lib/pwa";
 
 interface OnboardingFlowProps {
   onStartAddBook: () => void;
@@ -41,31 +40,9 @@ const STEPS = [
   },
 ] as const;
 
-function getStandaloneSnapshot(): boolean {
-  if (typeof window === "undefined") return false;
-  const nav = window.navigator as Navigator & { standalone?: boolean };
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    nav.standalone === true
-  );
-}
-
-function subscribeStandalone(callback: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  const media = window.matchMedia("(display-mode: standalone)");
-  media.addEventListener("change", callback);
-  return () => {
-    media.removeEventListener("change", callback);
-  };
-}
-
-/** 初回利用時の2ステップオンボーディング（使い方概要 + PWAホーム画面追加ガイド） */
+/** 初回利用時のオンボーディング（チュートリアル導線・即登録スキップ・PWAガイド） */
 export function OnboardingFlow({ onStartAddBook }: OnboardingFlowProps) {
-  const isStandalone = useSyncExternalStore(
-    subscribeStandalone,
-    getStandaloneSnapshot,
-    () => false,
-  );
+  const isStandalone = useIsStandalonePwa();
   const [step, setStep] = useState<1 | 2>(1);
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -106,70 +83,13 @@ export function OnboardingFlow({ onStartAddBook }: OnboardingFlowProps) {
 
   if (step === 2 && !isInstalledApp) {
     return (
-      <section className="rounded-3xl border border-blue-100 bg-white p-6 shadow-sm">
-        <div className="text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-            <Smartphone className="h-7 w-7" />
-          </div>
-          <h2 className="mt-4 text-xl font-extrabold text-slate-900">
-            ホーム画面に追加すると安心です
-          </h2>
-        </div>
-
-        <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs leading-relaxed text-amber-950">
-          <span className="font-bold">iPhone の方へ重要なお知らせ：</span>
-          ブラウザのタブとホーム画面のアプリは
-          <span className="font-bold">データの保存先が別</span>
-          になります。
-          <span className="font-bold">最初の教材を登録する前に</span>
-          ホーム画面へ追加しておくと、データを引き継げるうえ Safari の7日間自動削除も防げます。
-        </div>
-
-        {deferredPrompt && (
-          <button
-            type="button"
-            onClick={handleInstallPrompt}
-            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-5 py-3 text-sm font-bold text-blue-700 transition hover:bg-blue-100 active:scale-[0.99]"
-          >
-            <Download className="h-4 w-4" />
-            ホーム画面に追加する
-          </button>
-        )}
-
-        <div className="mt-4 space-y-2.5 rounded-2xl bg-slate-50 p-4 text-xs text-slate-700">
-          <div>
-            <p className="font-bold text-slate-900">iPhone（Safari / Chrome）</p>
-            <p className="mt-0.5 leading-relaxed">
-              共有ボタン（□↑）→「ホーム画面に追加」→ 右上の「追加」
-            </p>
-          </div>
-          <div className="border-t border-slate-200/80 pt-2.5">
-            <p className="font-bold text-slate-900">Android（Chrome）</p>
-            <p className="mt-0.5 leading-relaxed">
-              右上のメニュー（⋮）→「ホーム画面に追加」または「アプリをインストール」
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-5 space-y-2.5">
-          <button
-            type="button"
-            onClick={onStartAddBook}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 py-3.5 text-base font-bold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99]"
-          >
-            <Plus className="h-5 w-5" />
-            このまま最初の教材を登録する
-          </button>
-          <button
-            type="button"
-            onClick={() => setStep(1)}
-            className="inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs font-semibold text-slate-500 transition hover:text-slate-800"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            使い方の説明に戻る
-          </button>
-        </div>
-      </section>
+      <PwaInstallGuideCard
+        deferredPrompt={deferredPrompt}
+        onInstallPrompt={() => void handleInstallPrompt()}
+        primaryAction={{ type: "button", onClick: onStartAddBook }}
+        backLabel="使い方の説明に戻る"
+        onBack={() => setStep(1)}
+      />
     );
   }
 
@@ -210,33 +130,32 @@ export function OnboardingFlow({ onStartAddBook }: OnboardingFlowProps) {
       </ol>
 
       <div className="mt-5 space-y-2.5">
-        {isInstalledApp ? (
+        <Link
+          href="/demo"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 py-3.5 text-base font-bold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99]"
+        >
+          <PlayCircle className="h-5 w-5" />
+          使い方を体験しながらはじめる（約15秒）
+        </Link>
+
+        <button
+          type="button"
+          onClick={onStartAddBook}
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
+        >
+          <Plus className="h-4 w-4 text-slate-500" />
+          スキップしてすぐ自分の教材を登録する
+        </button>
+
+        {!isInstalledApp && (
           <button
             type="button"
-            onClick={onStartAddBook}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 py-3.5 text-base font-bold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99]"
+            onClick={() => setStep(2)}
+            className="inline-flex w-full items-center justify-center gap-1 py-1.5 text-xs font-semibold text-blue-600 transition hover:text-blue-800"
           >
-            <Plus className="h-5 w-5" />
-            最初の教材を登録する
+            <Smartphone className="h-3.5 w-3.5" />
+            ホーム画面への追加方法を見る
           </button>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={() => setStep(2)}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 py-3.5 text-base font-bold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99]"
-            >
-              つぎへ（ホーム画面に追加）
-              <ArrowRight className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              onClick={onStartAddBook}
-              className="inline-flex w-full items-center justify-center py-2 text-xs font-semibold text-slate-500 transition hover:text-slate-800"
-            >
-              スキップして最初の教材を登録する
-            </button>
-          </>
         )}
       </div>
     </section>

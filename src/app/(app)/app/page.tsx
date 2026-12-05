@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   Bookmark,
@@ -32,13 +33,24 @@ interface BookSummary {
   progress: ReturnType<typeof computeBookmarkProgress>;
 }
 
-export default function HomePage() {
-  const [showAddBook, setShowAddBook] = useState(false);
+function HomePageContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+  const [showAddBook, setShowAddBook] = useState(
+    () => searchParams.get("add") === "1"
+  );
   const [showSettings, setShowSettings] = useState(false);
 
   useEffect(() => {
     void navigator.storage?.persist?.().catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (searchParams.get("add") === "1") {
+      router.replace("/app");
+    }
+  }, [searchParams, router]);
 
   const snapshot = useLiveQuery(async () => {
     const todayStr = getTodayDateStr();
@@ -354,5 +366,21 @@ export default function HomePage() {
         onClose={() => setShowSettings(false)}
       />
     </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex flex-1 flex-col space-y-4 p-4">
+          <div className="h-12 animate-pulse rounded-xl bg-slate-200/70" />
+          <div className="h-40 animate-pulse rounded-3xl bg-slate-200/70" />
+          <div className="h-36 animate-pulse rounded-2xl bg-slate-200/60" />
+        </div>
+      }
+    >
+      <HomePageContent />
+    </Suspense>
   );
 }
