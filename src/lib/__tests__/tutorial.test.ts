@@ -1,11 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { TUTORIAL_BOOK, toggleTutorialNumber } from "@/lib/tutorial";
+import {
+  TUTORIAL_DEFAULTS,
+  clampTutorialEndNumber,
+  toggleTutorialNumber,
+} from "@/lib/tutorial";
 
 describe("tutorial helpers", () => {
-  it("サンプル教材設定が 1〜15・しおり No.10 である", () => {
-    expect(TUTORIAL_BOOK.startNumber).toBe(1);
-    expect(TUTORIAL_BOOK.endNumber).toBe(15);
-    expect(TUTORIAL_BOOK.bookmarkNumber).toBe(10);
+  it("チュートリアル初期値が 1〜15・タイトル お試し問題集 である", () => {
+    expect(TUTORIAL_DEFAULTS.title).toBe("お試し問題集");
+    expect(TUTORIAL_DEFAULTS.startNumber).toBe(1);
+    expect(TUTORIAL_DEFAULTS.endNumber).toBe(15);
+  });
+
+  it("問題数上限を 5〜30 に安全にクランプする", () => {
+    expect(clampTutorialEndNumber(10)).toBe(10);
+    expect(clampTutorialEndNumber(2)).toBe(5);
+    expect(clampTutorialEndNumber(99)).toBe(30);
+    expect(clampTutorialEndNumber(Number.NaN)).toBe(15);
   });
 
   it("番号選択を昇順で追加・解除でき、元配列を破壊しない", () => {

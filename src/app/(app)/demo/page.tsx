@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import confetti from "canvas-confetti";
 import {
@@ -8,28 +8,82 @@ import {
   ArrowRight,
   Award,
   Bookmark,
-  BookOpen,
   Check,
+  CheckCircle2,
+  Download,
   FastForward,
   RotateCcw,
+  Smartphone,
   Sparkles,
   X,
 } from "lucide-react";
-import { TUTORIAL_BOOK, toggleTutorialNumber } from "@/lib/tutorial";
+import {
+  type BeforeInstallPromptEvent,
+  useIsStandalonePwa,
+} from "@/lib/pwa";
+import { REVIEW_MODES, REVIEW_MODE_LIST } from "@/lib/scheduler";
+import {
+  TUTORIAL_DEFAULTS,
+  clampTutorialEndNumber,
+  toggleTutorialNumber,
+} from "@/lib/tutorial";
+import type { ReviewMode } from "@/types/models";
 
 type TutorialStage = "register" | "grid" | "review" | "done";
 
-const TOTAL_NUMBERS = Array.from(
-  { length: TUTORIAL_BOOK.endNumber - TUTORIAL_BOOK.startNumber + 1 },
-  (_, idx) => TUTORIAL_BOOK.startNumber + idx
-);
-
 export default function DemoTutorialPage() {
+  const isStandalone = useIsStandalonePwa();
+  const [deferredPrompt, setDeferredPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+  const [installedViaPrompt, setInstalledViaPrompt] = useState(false);
+
   const [stage, setStage] = useState<TutorialStage>("register");
+  const [bookTitle, setBookTitle] = useState<string>(TUTORIAL_DEFAULTS.title);
+  const [endNumberInput, setEndNumberInput] = useState<string>(
+    String(TUTORIAL_DEFAULTS.endNumber)
+  );
+  const [mode, setMode] = useState<ReviewMode>("forgetting_curve");
+
   const [selectedNumbers, setSelectedNumbers] = useState<number[]>([]);
   const [reviewQueue, setReviewQueue] = useState<number[]>([]);
   const [reviewIdx, setReviewIdx] = useState(0);
   const [wrongHintShown, setWrongHintShown] = useState(false);
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+    const handleAppInstalled = () => {
+      setDeferredPrompt(null);
+      setInstalledViaPrompt(true);
+    };
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("appinstalled", handleAppInstalled);
+    return () => {
+      window.removeEventListener(
+        "beforeinstallprompt",
+        handleBeforeInstallPrompt
+      );
+      window.removeEventListener("appinstalled", handleAppInstalled);
+    };
+  }, []);
+
+  const isInstalledApp = isStandalone || installedViaPrompt;
+  const activeTitle = bookTitle.trim() || TUTORIAL_DEFAULTS.title;
+  const activeEndNumber = clampTutorialEndNumber(
+    endNumberInput.trim() === "" ? Number.NaN : Number(endNumberInput)
+  );
+  const modeCfg = REVIEW_MODES[mode];
+
+  const numbers = useMemo(
+    () =>
+      Array.from(
+        { length: activeEndNumber - TUTORIAL_DEFAULTS.startNumber + 1 },
+        (_, idx) => TUTORIAL_DEFAULTS.startNumber + idx
+      ),
+    [activeEndNumber]
+  );
 
   const stepMeta = (() => {
     switch (stage) {
@@ -45,6 +99,24 @@ export default function DemoTutorialPage() {
   })();
 
   const currentNum = reviewQueue[reviewIdx] ?? null;
+
+  const handleInstallPrompt = async () => {
+    if (!deferredPrompt) return;
+    await deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    setDeferredPrompt(null);
+    if (outcome === "accepted") {
+      setInstalledViaPrompt(true);
+    }
+  };
+
+  const handleRegisterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setBookTitle(activeTitle);
+    setEndNumberInput(String(activeEndNumber));
+    setSelectedNumbers([]);
+    setStage("grid");
+  };
 
   const handleToggleNumber = (num: number) => {
     setSelectedNumbers((prev) => toggleTutorialNumber(prev, num));
@@ -79,27 +151,40 @@ export default function DemoTutorialPage() {
 
   const handleReset = () => {
     setStage("register");
+    setBookTitle(TUTORIAL_DEFAULTS.title);
+    setEndNumberInput(String(TUTORIAL_DEFAULTS.endNumber));
+    setMode("forgetting_curve");
     setSelectedNumbers([]);
     setReviewQueue([]);
     setReviewIdx(0);
     setWrongHintShown(false);
   };
 
+  const showSpotlight = stage !== "done";
+
   return (
-    <div className="flex min-h-dvh flex-1 flex-col">
-      {/* 独自スティッキーヘッダー */}
-      <header className="pt-safe sticky top-0 z-20 border-b border-slate-200/80 bg-[#F8FAFC]/95 backdrop-blur-md">
+    <div className="relative flex min-h-dvh flex-1 flex-col">
+      {/* 暗転スポットライト背景（done 以外で表示） */}
+      {showSpotlight && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-20 bg-slate-900/60 backdrop-blur-[1px]"
+        />
+      )}
+
+      {/* 独自スティッキーヘッダー（常に暗転より前面） */}
+      <header className="pt-safe sticky top-0 z-40 border-b border-slate-200/80 bg-[#F8FAFC]/95 backdrop-blur-md">
         <div className="flex items-center justify-between gap-2 px-3 py-2.5">
           <Link
-            href="/app"
-            className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-bold text-slate-600 hover:bg-slate-200/60"
+            href="/app?add=1"
+            className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200/60"
           >
-            <ArrowLeft className="h-4 w-4" />
-            スキップ
+            <ArrowLeft className="h-3.5 w-3.5" />
+            スキップしてすぐ登録
           </Link>
 
           <span className="truncate text-sm font-extrabold text-slate-900">
-            10秒チュートリアル
+            使い方チュートリアル
           </span>
 
           <span className="shrink-0 rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-extrabold tabular-nums text-blue-700">
@@ -114,162 +199,242 @@ export default function DemoTutorialPage() {
         </div>
       </header>
 
+      {/* STEP 1: 教材登録フォーム（初期値入り・編集可） */}
       {stage === "register" && (
         <main className="flex flex-1 flex-col justify-center px-4 py-6">
-          <div className="rounded-3xl border border-blue-100 bg-white p-6 shadow-sm">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-              <BookOpen className="h-6 w-6" />
+          <div className="relative z-30 space-y-3">
+            <div className="mx-auto w-fit rounded-full bg-blue-600 px-3.5 py-1.5 text-center text-xs font-extrabold text-white shadow-lg">
+              STEP 1：まずは教材を登録してみよう（このまま押すだけでもOK！）
             </div>
 
-            <div className="mt-4 text-center">
-              <span className="inline-block rounded-full bg-blue-50 px-3 py-0.5 text-[11px] font-bold text-blue-700">
-                3分クッキング体験 ① 教材を登録
-              </span>
-              <h1 className="mt-2 text-xl font-extrabold text-slate-900">
-                まずは教材を用意しました
-              </h1>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                本番では使っている参考書の名前と番号範囲を入れます。今回は体験用に最初から入力してあります。
-              </p>
-            </div>
-
-            <dl className="mt-5 space-y-2.5 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <dt className="font-semibold text-slate-500">教材タイトル</dt>
-                <dd className="font-extrabold text-slate-900">
-                  {TUTORIAL_BOOK.title}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="font-semibold text-slate-500">問題番号</dt>
-                <dd className="font-bold text-slate-800">
-                  No.{TUTORIAL_BOOK.startNumber} 〜 {TUTORIAL_BOOK.endNumber}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="font-semibold text-slate-500">復習モード</dt>
-                <dd className="font-bold text-slate-800">
-                  {TUTORIAL_BOOK.modeLabel}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="font-semibold text-slate-500">卒業条件</dt>
-                <dd className="font-bold text-slate-800">
-                  {TUTORIAL_BOOK.graduationStreak}連続○で卒業
-                </dd>
-              </div>
-            </dl>
-
-            <button
-              type="button"
-              onClick={() => setStage("grid")}
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 py-3.5 text-base font-extrabold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99]"
+            <form
+              onSubmit={handleRegisterSubmit}
+              className="rounded-3xl bg-white p-5 shadow-2xl ring-4 ring-blue-400/50"
             >
-              この教材を登録する
-              <ArrowRight className="h-5 w-5" />
-            </button>
+              <div className="space-y-4">
+                <div>
+                  <label
+                    htmlFor="tutorial-title"
+                    className="block text-xs font-bold text-slate-700"
+                  >
+                    教材タイトル
+                  </label>
+                  <input
+                    id="tutorial-title"
+                    type="text"
+                    value={bookTitle}
+                    onChange={(e) => setBookTitle(e.target.value)}
+                    placeholder="例：英語問題集"
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
+                  />
+                </div>
 
-            <p className="mt-3 text-center text-[11px] text-slate-400">
-              ※この体験データは端末に保存されず、終わると自動で消えます
-            </p>
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="tutorial-end"
+                      className="text-xs font-bold text-slate-700"
+                    >
+                      問題番号の範囲（No.1 〜）
+                    </label>
+                    <div className="flex gap-1.5">
+                      {TUTORIAL_DEFAULTS.quickEndNumbers.map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setEndNumberInput(String(preset))}
+                          className={`rounded-lg px-2 py-0.5 text-[11px] font-bold transition ${
+                            activeEndNumber === preset
+                              ? "bg-blue-600 text-white"
+                              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                          }`}
+                        >
+                          {preset}問
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <span className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-500">
+                      No.1 〜
+                    </span>
+                    <input
+                      id="tutorial-end"
+                      type="number"
+                      min={TUTORIAL_DEFAULTS.minEndNumber}
+                      max={TUTORIAL_DEFAULTS.maxEndNumber}
+                      value={endNumberInput}
+                      onChange={(e) => setEndNumberInput(e.target.value)}
+                      className="w-24 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold tabular-nums text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
+                    />
+                    <span className="text-[11px] text-slate-400">
+                      （体験用 {TUTORIAL_DEFAULTS.minEndNumber}〜
+                      {TUTORIAL_DEFAULTS.maxEndNumber}問）
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-xs font-bold text-slate-700">
+                    復習モード
+                  </span>
+                  <div className="mt-1.5 grid grid-cols-3 gap-2">
+                    {REVIEW_MODE_LIST.map((item) => {
+                      const active = mode === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setMode(item.id)}
+                          className={`rounded-xl border px-2 py-2 text-center text-xs font-bold transition ${
+                            active
+                              ? "border-blue-500 bg-blue-50 text-blue-700 ring-1 ring-blue-500"
+                              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                          }`}
+                        >
+                          <span className="mr-0.5">{item.icon}</span>
+                          {item.shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 py-3.5 text-base font-extrabold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99]"
+              >
+                この内容で登録する
+                <ArrowRight className="h-5 w-5" />
+              </button>
+
+              <p className="mt-3 text-center text-[11px] text-slate-400">
+                ※チュートリアル用の一時データです。終了すると自動で消去されます。
+              </p>
+            </form>
           </div>
         </main>
       )}
 
+      {/* STEP 2: 番号グリッド（2段階スポットライト） */}
       {stage === "grid" && (
-        <main className="flex flex-1 flex-col justify-between px-4 py-6">
+        <main className="flex flex-1 flex-col justify-between px-4 py-5">
           <div className="space-y-4">
-            <div className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4">
-              <span className="inline-block rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
-                3分クッキング体験 ② 間違えた番号を記録
+            {/* 背面モックヘッダー（暗転の下で文脈だけ見せる） */}
+            <div className="relative z-10 flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-extrabold text-slate-900">
+                  {activeTitle}
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  No.1 〜 {activeEndNumber} ・ {modeCfg.icon}{" "}
+                  {modeCfg.shortLabel}
+                </p>
+              </div>
+              <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">
+                {TUTORIAL_DEFAULTS.graduationStreak}連続○で卒業
               </span>
-              <h1 className="mt-2 text-lg font-extrabold text-slate-900">
-                間違えた番号を1つタップしてみよう
-              </h1>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                紙やPDFの問題集を解いたあと、間違えた番号だけをタップします（複数タップもOK）。
-              </p>
             </div>
 
-            <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm">
-              <div className="mb-3 flex items-center justify-between text-xs">
-                <span className="inline-flex items-center gap-1 font-bold text-slate-700">
-                  <Bookmark className="h-3.5 w-3.5 text-blue-600" />
-                  しおり No.{TUTORIAL_BOOK.bookmarkNumber} まで解いた設定
-                </span>
-                <span className="font-bold text-rose-600">
-                  選択中: {selectedNumbers.length}問
-                </span>
-              </div>
+            {/* スポットライト対象：番号グリッド */}
+            <div className="relative z-30 space-y-2.5">
+              {selectedNumbers.length === 0 && (
+                <div className="mx-auto w-fit rounded-full bg-blue-600 px-3.5 py-1.5 text-center text-xs font-extrabold text-white shadow-lg">
+                  STEP 2：間違えた問題番号を1つタップしてみよう
+                </div>
+              )}
 
-              <div className="grid grid-cols-5 gap-2">
-                {TOTAL_NUMBERS.map((num) => {
-                  const isSelected = selectedNumbers.includes(num);
-                  const isBookmark = num === TUTORIAL_BOOK.bookmarkNumber;
-                  const isPassed = num <= TUTORIAL_BOOK.bookmarkNumber;
+              <div
+                className={`rounded-3xl bg-white p-4 shadow-xl transition ${
+                  selectedNumbers.length === 0
+                    ? "ring-4 ring-blue-400/60"
+                    : "border border-slate-200/80"
+                }`}
+              >
+                <div className="mb-3 flex items-center justify-between text-xs">
+                  <span className="inline-flex items-center gap-1 font-bold text-slate-700">
+                    <Bookmark className="h-3.5 w-3.5 text-blue-600" />
+                    番号タップで × を登録（複数OK）
+                  </span>
+                  <span className="font-bold text-rose-600">
+                    × 選択中: {selectedNumbers.length}問
+                  </span>
+                </div>
 
-                  const cellClass = isSelected
-                    ? "border-rose-400 bg-rose-50 text-rose-700 ring-2 ring-rose-300"
-                    : isBookmark
-                      ? "border-blue-500 bg-blue-50 text-blue-700 ring-1 ring-blue-500"
-                      : isPassed
-                        ? "border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200/70"
-                        : "border-slate-200 bg-white text-slate-800 hover:bg-slate-50";
+                <div className="grid grid-cols-5 gap-2">
+                  {numbers.map((num) => {
+                    const isSelected = selectedNumbers.includes(num);
+                    const cellClass = isSelected
+                      ? "border-rose-400 bg-rose-50 text-rose-700 ring-2 ring-rose-300"
+                      : "border-slate-200 bg-white text-slate-800 hover:bg-slate-50";
 
-                  return (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => handleToggleNumber(num)}
-                      className={`relative flex h-13 flex-col items-center justify-center rounded-xl border text-sm font-extrabold tabular-nums transition active:scale-95 ${cellClass}`}
-                    >
-                      <span>{num}</span>
-                      {isSelected && (
-                        <span className="text-[10px] font-extrabold text-rose-600">
-                          ×
-                        </span>
-                      )}
-                      {!isSelected && isBookmark && (
-                        <span className="text-[9px] font-bold text-blue-600">
-                          しおり
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
+                    return (
+                      <button
+                        key={num}
+                        type="button"
+                        onClick={() => handleToggleNumber(num)}
+                        className={`flex h-12 flex-col items-center justify-center rounded-xl border text-sm font-extrabold tabular-nums transition active:scale-95 ${cellClass}`}
+                      >
+                        <span>{num}</span>
+                        {isSelected && (
+                          <span className="text-[10px] leading-none font-extrabold text-rose-600">
+                            ×
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="pt-5">
+          {/* スポットライト第2フェーズ：選択後に翌日ボタンが光る */}
+          <div
+            className={`pt-5 ${
+              selectedNumbers.length > 0 ? "relative z-30" : "relative z-10"
+            }`}
+          >
+            {selectedNumbers.length > 0 && (
+              <div className="mx-auto mb-2.5 w-fit rounded-full bg-blue-600 px-3.5 py-1.5 text-center text-xs font-extrabold text-white shadow-lg">
+                記録できました！ボタンで「翌日」に進めて復習してみよう
+              </div>
+            )}
+
             <button
               type="button"
               disabled={selectedNumbers.length === 0}
               onClick={handleStartReview}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 py-4 text-base font-extrabold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300"
+              className={`inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-4 text-base font-extrabold text-white shadow-sm transition active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 ${
+                selectedNumbers.length > 0
+                  ? "bg-blue-600 ring-4 ring-blue-400/60 hover:bg-blue-700"
+                  : "bg-blue-600"
+              }`}
             >
               <FastForward className="h-5 w-5" />
               {selectedNumbers.length > 0
-                ? `翌日へワープして復習する（${selectedNumbers.length}問）`
+                ? `翌日へ進めて復習する（${selectedNumbers.length}問）`
                 : "まずは番号を1つ以上タップしてください"}
             </button>
           </div>
         </main>
       )}
 
+      {/* STEP 3: 翌日の復習画面（スポットライト付き） */}
       {stage === "review" && currentNum !== null && (
         <>
-          <main className="flex flex-1 flex-col items-center justify-center px-5 py-6">
-            <div className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-extrabold text-indigo-700">
+          <main className="relative z-30 flex flex-1 flex-col items-center justify-center px-5 py-6">
+            <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-lg">
               <FastForward className="h-3.5 w-3.5" />
               翌日になりました！さっきの × を復習しよう
             </div>
 
-            <div className="w-full rounded-3xl border border-slate-200/80 bg-white p-6 text-center shadow-sm">
+            <div className="w-full rounded-3xl border border-slate-200/80 bg-white p-6 text-center shadow-xl">
               <div className="flex items-center justify-between text-xs">
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 font-bold text-slate-700">
-                  <span>📈</span>
-                  <span>{TUTORIAL_BOOK.title}</span>
+                <span className="inline-flex max-w-[200px] items-center gap-1 rounded-full bg-slate-100 px-3 py-1 font-bold text-slate-700">
+                  <span>{modeCfg.icon}</span>
+                  <span className="truncate">{activeTitle}</span>
                 </span>
                 <span className="font-bold text-slate-400">
                   残り {reviewQueue.length - reviewIdx} / {reviewQueue.length}
@@ -303,14 +468,17 @@ export default function DemoTutorialPage() {
             </div>
 
             {wrongHintShown && (
-              <div className="mt-4 w-full rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs leading-relaxed font-semibold text-rose-900">
-                「× まだ」を押すと連続○がリセットされ、明日もう1回出題されます。続けて「○ 解けた」で紙吹雪卒業も体験してみよう！
+              <div className="mt-4 w-full rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs leading-relaxed font-semibold text-rose-900 shadow-lg">
+                「× まだ」を押すと連続○がリセットされ、翌日もう一度出題されます。次は「○ 解けた」で卒業も体験してみよう！
               </div>
             )}
           </main>
 
-          <footer className="pb-safe sticky bottom-0 z-20 border-t border-slate-200/80 bg-[#F8FAFC]/95 px-4 pt-3 pb-4 backdrop-blur-md">
-            <div className="grid grid-cols-2 gap-3">
+          <footer className="pb-safe sticky bottom-0 z-30 px-4 pt-2 pb-4">
+            <div className="mx-auto mb-2.5 w-fit rounded-full bg-blue-600 px-3.5 py-1.5 text-center text-xs font-extrabold text-white shadow-lg">
+              「○ 解けた」を押して卒業を体験しよう
+            </div>
+            <div className="grid grid-cols-2 gap-3 rounded-3xl bg-white/95 p-3 shadow-2xl backdrop-blur-md">
               <button
                 type="button"
                 onClick={() => setWrongHintShown(true)}
@@ -328,7 +496,7 @@ export default function DemoTutorialPage() {
               <button
                 type="button"
                 onClick={handleReviewCorrect}
-                className="flex flex-col items-center justify-center rounded-2xl bg-blue-600 py-3.5 text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.98]"
+                className="flex flex-col items-center justify-center rounded-2xl bg-blue-600 py-3.5 text-white shadow-lg ring-4 ring-blue-300 transition hover:bg-blue-700 active:scale-[0.98]"
               >
                 <span className="inline-flex items-center gap-1.5 text-lg font-extrabold">
                   <Check className="h-5 w-5" />
@@ -343,21 +511,71 @@ export default function DemoTutorialPage() {
         </>
       )}
 
+      {/* 完了画面（自動クリア＋PWAホーム画面追加ガイド＋本番登録導線） */}
       {stage === "done" && (
-        <main className="flex flex-1 flex-col items-center justify-center px-5 py-8 text-center">
-          <div className="w-full rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
-              <Award className="h-9 w-9" />
+        <main className="flex flex-1 flex-col items-center justify-center px-4 py-6">
+          <div className="w-full space-y-5 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+            <div className="text-center">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+                <Award className="h-9 w-9" />
+              </div>
+
+              {isInstalledApp && (
+                <div className="mt-3 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  アプリとして起動中 ✓
+                </div>
+              )}
+
+              <h1 className="mt-3 text-2xl font-extrabold text-slate-900">
+                チュートリアル完了！🎉
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                体験用データは保存せず自動でクリアされました。ここから本番スタートです！
+              </p>
             </div>
 
-            <h1 className="mt-4 text-2xl font-extrabold text-slate-900">
-              体験クリア！使い方はこれだけです 🎉
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              「×を登録 → 翌日に自動出題 → 連続○で卒業」の1周を体験しました。サンプル教材は保存せず自動でクリア済みなので、このままスッキリ始められます。
-            </p>
+            {!isInstalledApp && (
+              <section className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 text-left">
+                <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+                  <Smartphone className="h-4 w-4 text-blue-600" />
+                  <span>ホーム画面に追加する（おすすめ）</span>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
+                  iPhone はブラウザタブとホーム画面アプリで
+                  <span className="font-bold">データの保存先が別</span>
+                  になります。自分の教材を登録する前に追加しておくと、データを引き継げて Safari の7日間自動削除も防げます。
+                </p>
 
-            <div className="mt-6 space-y-2.5">
+                {deferredPrompt && (
+                  <button
+                    type="button"
+                    onClick={handleInstallPrompt}
+                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-2.5 text-xs font-bold text-blue-700 transition hover:bg-blue-50"
+                  >
+                    <Download className="h-4 w-4" />
+                    ホーム画面に追加する
+                  </button>
+                )}
+
+                <div className="mt-3 space-y-1.5 rounded-xl bg-white/90 p-3 text-xs text-slate-700">
+                  <p>
+                    <span className="font-bold text-slate-900">
+                      iPhone（Safari / Chrome）：
+                    </span>
+                    共有ボタン（□↑）→「ホーム画面に追加」→「追加」
+                  </p>
+                  <p>
+                    <span className="font-bold text-slate-900">
+                      Android（Chrome）：
+                    </span>
+                    右上メニュー（⋮）→「ホーム画面に追加」
+                  </p>
+                </div>
+              </section>
+            )}
+
+            <div className="space-y-2.5">
               <Link
                 href="/app?add=1"
                 className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5 text-base font-extrabold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99]"

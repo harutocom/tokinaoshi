@@ -229,7 +229,7 @@ export default function LandingPage() {
                   href="/demo"
                   className="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
                 >
-                  サンプルで10秒体験
+                  使い方を体験してみる
                 </Link>
               </div>
 

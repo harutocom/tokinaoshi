@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  ArrowRight,
   CheckCircle2,
   Download,
   PlayCircle,
@@ -12,11 +11,10 @@ import {
   Smartphone,
   Sparkles,
 } from "lucide-react";
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
-}
+import {
+  type BeforeInstallPromptEvent,
+  useIsStandalonePwa,
+} from "@/lib/pwa";
 
 interface OnboardingFlowProps {
   onStartAddBook: () => void;
@@ -43,31 +41,9 @@ const STEPS = [
   },
 ] as const;
 
-function getStandaloneSnapshot(): boolean {
-  if (typeof window === "undefined") return false;
-  const nav = window.navigator as Navigator & { standalone?: boolean };
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    nav.standalone === true
-  );
-}
-
-function subscribeStandalone(callback: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  const media = window.matchMedia("(display-mode: standalone)");
-  media.addEventListener("change", callback);
-  return () => {
-    media.removeEventListener("change", callback);
-  };
-}
-
-/** 初回利用時の2ステップオンボーディング（使い方概要 + PWAホーム画面追加ガイド） */
+/** 初回利用時のオンボーディング（チュートリアル導線・即登録スキップ・PWAガイド） */
 export function OnboardingFlow({ onStartAddBook }: OnboardingFlowProps) {
-  const isStandalone = useSyncExternalStore(
-    subscribeStandalone,
-    getStandaloneSnapshot,
-    () => false,
-  );
+  const isStandalone = useIsStandalonePwa();
   const [step, setStep] = useState<1 | 2>(1);
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -212,43 +188,33 @@ export function OnboardingFlow({ onStartAddBook }: OnboardingFlowProps) {
       </ol>
 
       <div className="mt-5 space-y-2.5">
-        {isInstalledApp ? (
+        <Link
+          href="/demo"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 py-3.5 text-base font-bold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99]"
+        >
+          <PlayCircle className="h-5 w-5" />
+          使い方を体験しながらはじめる（約15秒）
+        </Link>
+
+        <button
+          type="button"
+          onClick={onStartAddBook}
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
+        >
+          <Plus className="h-4 w-4 text-slate-500" />
+          スキップしてすぐ自分の教材を登録する
+        </button>
+
+        {!isInstalledApp && (
           <button
             type="button"
-            onClick={onStartAddBook}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 py-3.5 text-base font-bold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99]"
+            onClick={() => setStep(2)}
+            className="inline-flex w-full items-center justify-center gap-1 py-1.5 text-xs font-semibold text-blue-600 transition hover:text-blue-800"
           >
-            <Plus className="h-5 w-5" />
-            最初の教材を登録する
+            <Smartphone className="h-3.5 w-3.5" />
+            ホーム画面への追加方法を見る
           </button>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={() => setStep(2)}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 py-3.5 text-base font-bold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99]"
-            >
-              つぎへ（ホーム画面に追加）
-              <ArrowRight className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              onClick={onStartAddBook}
-              className="inline-flex w-full items-center justify-center py-2 text-xs font-semibold text-slate-500 transition hover:text-slate-800"
-            >
-              スキップして最初の教材を登録する
-            </button>
-          </>
         )}
-        <div className="border-t border-slate-100 pt-2.5">
-          <Link
-            href="/demo"
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
-          >
-            <PlayCircle className="h-4 w-4 text-blue-600" />
-            まずは10秒チュートリアルで体験する
-          </Link>
-        </div>
       </div>
     </section>
   );
