@@ -6,12 +6,20 @@ import { createBook, softDeleteBook, updateBook } from "@/lib/db";
 import { REVIEW_MODE_LIST, REVIEW_MODES } from "@/lib/scheduler";
 import type { Book, BookSection, ReviewMode } from "@/types/models";
 
+export interface BookFormTutorialSpotlight {
+  initialTitle: string;
+  initialEndNumber: number;
+  coachmark: string;
+  onSubmitTutorial: () => void;
+}
+
 interface BookFormSheetProps {
   open: boolean;
   book?: Book | null;
   onClose: () => void;
   onSaved?: (savedId: string) => void;
   onDeleted?: () => void;
+  tutorialSpotlight?: BookFormTutorialSpotlight;
 }
 
 interface SectionDraft {
@@ -42,16 +50,24 @@ export function BookFormSheet({
   onClose,
   onSaved,
   onDeleted,
+  tutorialSpotlight,
 }: BookFormSheetProps) {
   if (!open) return null;
 
   return (
     <BookFormSheetBody
-      key={book ? `${book.id}-${book.updatedAt}` : "new"}
+      key={
+        tutorialSpotlight
+          ? "tutorial"
+          : book
+            ? `${book.id}-${book.updatedAt}`
+            : "new"
+      }
       book={book}
       onClose={onClose}
       onSaved={onSaved}
       onDeleted={onDeleted}
+      tutorialSpotlight={tutorialSpotlight}
     />
   );
 }
@@ -61,18 +77,25 @@ function BookFormSheetBody({
   onClose,
   onSaved,
   onDeleted,
+  tutorialSpotlight,
 }: Omit<BookFormSheetProps, "open">) {
   const isEditing = Boolean(book);
 
   const hasExistingSections = Boolean(book?.sections && book.sections.length > 0);
 
-  const [title, setTitle] = useState(book?.title ?? "");
+  const [title, setTitle] = useState(
+    tutorialSpotlight?.initialTitle ?? book?.title ?? ""
+  );
   const [useSections, setUseSections] = useState(hasExistingSections);
   const [startNumber, setStartNumber] = useState(
     book ? String(book.startNumber) : "1"
   );
   const [endNumber, setEndNumber] = useState(
-    book ? String(book.endNumber) : "1000"
+    tutorialSpotlight
+      ? String(tutorialSpotlight.initialEndNumber)
+      : book
+        ? String(book.endNumber)
+        : "1000"
   );
   const [sections, setSections] = useState<SectionDraft[]>(() => {
     if (book?.sections && book.sections.length > 0) {
@@ -131,6 +154,10 @@ function BookFormSheetBody({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (tutorialSpotlight) {
+      tutorialSpotlight.onSubmitTutorial();
+      return;
+    }
     setError(null);
 
     const trimmedTitle = title.trim();
@@ -259,30 +286,24 @@ function BookFormSheetBody({
     }
   };
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 backdrop-blur-[1px] sm:items-center"
-      onClick={onClose}
-    >
-      <div
-        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 pb-safe shadow-xl sm:rounded-3xl"
-        onClick={(e) => e.stopPropagation()}
+  const sheetHeader = (
+    <div className="mb-4 flex items-center justify-between">
+      <h2 className="text-lg font-bold text-slate-900">
+        {isEditing ? "教材の設定" : "新しい教材を追加"}
+      </h2>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="閉じる"
+        className="rounded-full p-2 text-slate-500 hover:bg-slate-100"
       >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900">
-            {isEditing ? "教材の設定" : "新しい教材を追加"}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="閉じる"
-            className="rounded-full p-2 text-slate-500 hover:bg-slate-100"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+        <X className="h-5 w-5" />
+      </button>
+    </div>
+  );
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+  const formFields = (
+    <>
           <div>
             <label className="mb-1.5 block text-sm font-semibold text-slate-700">
               教材名
@@ -553,6 +574,46 @@ function BookFormSheetBody({
               {error}
             </p>
           )}
+    </>
+  );
+
+  if (tutorialSpotlight) {
+    return (
+      <div className="mt-2 flex max-h-[calc(100dvh-3.75rem)] flex-1 flex-col rounded-t-3xl bg-white shadow-xl">
+        <div className="pointer-events-none flex-1 overflow-y-auto p-5 select-none">
+          {sheetHeader}
+          <div className="space-y-5">{formFields}</div>
+        </div>
+
+        <div className="pb-safe shrink-0 border-t border-slate-100 bg-white px-5 pt-3 pb-4">
+          <div className="relative z-50 mx-auto mb-2.5 w-fit rounded-full bg-blue-600 px-3.5 py-1.5 text-center text-xs font-extrabold text-white shadow-lg">
+            {tutorialSpotlight.coachmark}
+          </div>
+          <button
+            type="button"
+            onClick={tutorialSpotlight.onSubmitTutorial}
+            className="relative z-40 w-full rounded-2xl bg-blue-600 py-3.5 text-base font-bold text-white shadow-[0_0_0_9999px_rgba(15,23,42,0.56)] ring-4 ring-blue-300 transition hover:bg-blue-700 active:scale-[0.99]"
+          >
+            教材を追加する
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 backdrop-blur-[1px] sm:items-center"
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 pb-safe shadow-xl sm:rounded-3xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {sheetHeader}
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {formFields}
 
           <button
             type="submit"
