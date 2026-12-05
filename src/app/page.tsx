@@ -204,10 +204,13 @@ export default function LandingPage() {
                 <span>広告ゼロ</span>
               </div>
 
-              <h1 className="mt-4 text-3xl leading-[1.2] font-extrabold tracking-tight text-slate-900 sm:text-5xl">
-                紙・PDF問題集の
-                <span className="text-blue-600">「間違えた番号だけ」</span>
-                を1タップで忘却曲線ループ。
+              <h1 className="mt-4 text-[1.65rem] leading-[1.3] font-extrabold tracking-tight text-slate-900 sm:text-4xl sm:leading-[1.25] lg:text-[2.75rem] lg:leading-[1.22]">
+                <span className="inline-block">紙・PDF問題集の</span>
+                <span className="inline-block">
+                  <span className="text-blue-600">「間違えた番号だけ」</span>を
+                </span>
+                <span className="inline-block">1タップで</span>
+                <span className="inline-block">忘却曲線ループ。</span>
               </h1>
 
               <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
