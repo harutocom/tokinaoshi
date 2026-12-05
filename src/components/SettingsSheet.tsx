@@ -1,13 +1,25 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Download, Smartphone, Upload, X } from "lucide-react";
+import Link from "next/link";
+import {
+  Download,
+  ExternalLink,
+  FileText,
+  Globe,
+  Heart,
+  MessageSquare,
+  Smartphone,
+  Upload,
+  X,
+} from "lucide-react";
 import {
   exportAllDataAsPayload,
   parseBackupJson,
   restoreFromBackupPayload,
 } from "@/lib/backup";
 import { getTodayDateStr } from "@/lib/date";
+import { getExternalLinks } from "@/lib/links";
 import type { BackupPayload } from "@/types/models";
 
 interface SettingsSheetProps {
@@ -215,8 +227,92 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
             )}
           </section>
 
+          {/* サポート・情報 */}
+          {(() => {
+            const { feedbackUrl, xUrl, supportUrl } = getExternalLinks();
+            const externalItems = [
+              feedbackUrl
+                ? {
+                    key: "feedback",
+                    href: feedbackUrl,
+                    label: "ご意見・不具合報告（Google フォーム）",
+                    icon: MessageSquare,
+                    iconClass: "text-blue-600",
+                  }
+                : null,
+              xUrl
+                ? {
+                    key: "x",
+                    href: xUrl,
+                    label: "開発者 X（アップデート情報）",
+                    icon: ExternalLink,
+                    iconClass: "text-slate-600",
+                  }
+                : null,
+              supportUrl
+                ? {
+                    key: "support",
+                    href: supportUrl,
+                    label: "開発を応援する（チップ）",
+                    icon: Heart,
+                    iconClass: "text-rose-500",
+                  }
+                : null,
+            ].filter((item): item is NonNullable<typeof item> => item !== null);
+
+            return (
+              <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4">
+                <h3 className="text-sm font-bold text-slate-900">
+                  サポート・情報
+                </h3>
+                <div className="divide-y divide-slate-100">
+                  {externalItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <a
+                        key={item.key}
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between gap-2 py-2.5 text-xs font-semibold text-slate-700 transition hover:text-slate-950"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Icon className={`h-4 w-4 ${item.iconClass}`} />
+                          {item.label}
+                        </span>
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                      </a>
+                    );
+                  })}
+
+                  <Link
+                    href="/legal"
+                    onClick={onClose}
+                    className="flex items-center justify-between gap-2 py-2.5 text-xs font-semibold text-slate-700 transition hover:text-slate-950"
+                  >
+                    <span className="flex items-center gap-2">
+                      <FileText className="h-4 w-4 text-slate-500" />
+                      利用規約・プライバシーポリシー
+                    </span>
+                  </Link>
+
+                  <Link
+                    href="/"
+                    onClick={onClose}
+                    className="flex items-center justify-between gap-2 pt-2.5 pb-0.5 text-xs font-semibold text-slate-700 transition hover:text-slate-950"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Globe className="h-4 w-4 text-slate-500" />
+                      トキナオシについて（トップページ）
+                    </span>
+                  </Link>
+                </div>
+              </section>
+            );
+          })()}
+
           <p className="text-center text-[11px] text-slate-400">
-            トキナオシ Phase 1 (Local-first PWA)
+            トキナオシ v1.0 (Local-first PWA)
           </p>
         </div>
       </div>
