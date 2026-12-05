@@ -235,64 +235,22 @@ export default function LandingPage() {
               </p>
             </div>
 
-            {/* UI プレビューカード */}
+            {/* UI プレビューカード（2画面を少しずらして配置） */}
             <div className="lg:col-span-5">
-              <div className="mx-auto max-w-sm space-y-3 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xl shadow-slate-900/5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 font-bold text-slate-700">
-                    📈 忘却曲線モード
-                  </span>
-                  <span className="font-bold text-slate-400">残り 3 / 12</span>
-                </div>
-
-                <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-5 text-center">
-                  <span className="inline-block rounded-lg bg-blue-50 px-2.5 py-0.5 text-xs font-extrabold text-blue-700">
-                    第2章 演習問題
-                  </span>
-                  <p className="font-display mt-1 text-5xl font-extrabold tracking-tight tabular-nums text-slate-900">
-                    No.42
-                  </p>
-
-                  <div className="mt-4 flex flex-col items-center gap-1.5">
+              <div className="mx-auto max-w-md">
+                {/* 背面カード：番号グリッド画面 (/books/[id]) */}
+                <div className="mr-5 rounded-3xl border border-slate-200/90 bg-white p-4 pb-8 shadow-md shadow-slate-900/5 sm:mr-10">
+                  <div className="mb-2.5 flex items-center justify-between gap-2 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600">
+                      番号グリッド画面
+                    </span>
                     <div className="flex items-center gap-2">
-                      <span className="h-3.5 w-3.5 rounded-full bg-blue-600" />
-                      <span className="h-3.5 w-3.5 rounded-full bg-blue-600" />
-                      <span className="h-3.5 w-3.5 rounded-full border border-slate-300 bg-white" />
+                      <span className="inline-flex items-center gap-1 text-slate-500">
+                        <Bookmark className="h-3 w-3 text-blue-600" />
+                        しおり No.43
+                      </span>
+                      <span className="text-rose-600">× 復習中 2問</span>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800">
-                      <Sparkles className="h-3 w-3" />
-                      あと1回 ○ で卒業！
-                    </span>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-xl border border-rose-200 bg-rose-50/70 py-2.5 text-center">
-                    <span className="block text-sm font-extrabold text-rose-700">
-                      ✕ まだ
-                    </span>
-                    <span className="block text-[10px] font-semibold text-rose-500">
-                      明日もう1回
-                    </span>
-                  </div>
-                  <div className="rounded-xl bg-blue-600 py-2.5 text-center text-white shadow-xs">
-                    <span className="block text-sm font-extrabold">
-                      ◯ 解けた
-                    </span>
-                    <span className="block text-[10px] font-semibold text-blue-100">
-                      これで卒業！🎉
-                    </span>
-                  </div>
-                </div>
-
-                {/* ミニ番号グリッドプレビュー */}
-                <div className="border-t border-slate-100 pt-3">
-                  <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-slate-500">
-                    <span className="inline-flex items-center gap-1">
-                      <Bookmark className="h-3 w-3 text-blue-600" />
-                      番号グリッド（しおり No.43）
-                    </span>
-                    <span className="text-rose-600">× 復習中 2問</span>
                   </div>
                   <div className="grid grid-cols-5 gap-1.5 text-center text-xs font-bold tabular-nums">
                     {PREVIEW_GRID_CELLS.map((cell) => {
@@ -315,6 +273,63 @@ export default function LandingPage() {
                         </div>
                       );
                     })}
+                  </div>
+                </div>
+
+                {/* 前面カード：復習画面 (/review) */}
+                <div className="relative z-10 -mt-5 ml-5 space-y-3 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xl shadow-slate-900/10 sm:-mt-6 sm:ml-10">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
+                        復習画面
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-bold text-slate-700">
+                        📈 忘却曲線モード
+                      </span>
+                    </div>
+                    <span className="shrink-0 font-bold text-slate-400">
+                      残り 3 / 12
+                    </span>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-5 text-center">
+                    <span className="inline-block rounded-lg bg-blue-50 px-2.5 py-0.5 text-xs font-extrabold text-blue-700">
+                      第2章 演習問題
+                    </span>
+                    <p className="font-display mt-1 text-5xl font-extrabold tracking-tight tabular-nums text-slate-900">
+                      No.42
+                    </p>
+
+                    <div className="mt-4 flex flex-col items-center gap-1.5">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-3.5 rounded-full bg-blue-600" />
+                        <span className="h-3.5 w-3.5 rounded-full bg-blue-600" />
+                        <span className="h-3.5 w-3.5 rounded-full border border-slate-300 bg-white" />
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800">
+                        <Sparkles className="h-3 w-3" />
+                        あと1回 ○ で卒業！
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="rounded-xl border border-rose-200 bg-rose-50/70 py-2.5 text-center">
+                      <span className="block text-sm font-extrabold text-rose-700">
+                        ✕ まだ
+                      </span>
+                      <span className="block text-[10px] font-semibold text-rose-500">
+                        明日もう1回
+                      </span>
+                    </div>
+                    <div className="rounded-xl bg-blue-600 py-2.5 text-center text-white shadow-xs">
+                      <span className="block text-sm font-extrabold">
+                        ◯ 解けた
+                      </span>
+                      <span className="block text-[10px] font-semibold text-blue-100">
+                        これで卒業！🎉
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
