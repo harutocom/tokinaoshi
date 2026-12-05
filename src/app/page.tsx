@@ -495,9 +495,12 @@ export default function LandingPage() {
             <CheckCircle2 className="h-4 w-4 text-blue-600" />
             <span>トキナオシ</span>
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center justify-center gap-5">
             <Link href="/app" className="font-semibold hover:text-slate-900">
               アプリを開く
+            </Link>
+            <Link href="/legal" className="font-semibold hover:text-slate-900">
+              利用規約・プライバシーポリシー
             </Link>
             <span>© 2026 トキナオシ</span>
           </div>
