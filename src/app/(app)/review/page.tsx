@@ -9,6 +9,7 @@ import {
   Award,
   Check,
   RotateCcw,
+  Share2,
   SkipForward,
   Sparkles,
   X,
@@ -22,6 +23,7 @@ import {
   getSectionTitle,
   getWrongButtonPreview,
 } from "@/lib/scheduler";
+import { buildReviewShareUrl } from "@/lib/share";
 import type { Book, Problem, ReviewResult } from "@/types/models";
 
 interface QueueItem {
@@ -496,6 +498,17 @@ function ReviewSessionContent() {
             )}
 
             <div className="mt-6 space-y-2.5">
+              {completedCount > 0 && (
+                <a
+                  href={buildReviewShareUrl({ completedCount, graduatedCount })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-blue-200 bg-blue-50 py-3 text-sm font-bold text-blue-700 transition hover:bg-blue-100"
+                >
+                  <Share2 className="h-4 w-4" />
+                  結果を X でシェアする
+                </a>
+              )}
               {undoStack.length > 0 && (
                 <button
                   type="button"

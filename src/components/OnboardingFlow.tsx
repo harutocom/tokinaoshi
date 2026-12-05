@@ -6,6 +6,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Download,
+  PlayCircle,
   Plus,
   Smartphone,
   Sparkles,
@@ -18,6 +19,8 @@ interface BeforeInstallPromptEvent extends Event {
 
 interface OnboardingFlowProps {
   onStartAddBook: () => void;
+  onStartDemo?: () => void;
+  demoBusy?: boolean;
 }
 
 const STEPS = [
@@ -60,7 +63,11 @@ function subscribeStandalone(callback: () => void): () => void {
 }
 
 /** 初回利用時の2ステップオンボーディング（使い方概要 + PWAホーム画面追加ガイド） */
-export function OnboardingFlow({ onStartAddBook }: OnboardingFlowProps) {
+export function OnboardingFlow({
+  onStartAddBook,
+  onStartDemo,
+  demoBusy = false,
+}: OnboardingFlowProps) {
   const isStandalone = useSyncExternalStore(
     subscribeStandalone,
     getStandaloneSnapshot,
@@ -237,6 +244,21 @@ export function OnboardingFlow({ onStartAddBook }: OnboardingFlowProps) {
               スキップして最初の教材を登録する
             </button>
           </>
+        )}
+        {onStartDemo && (
+          <div className="border-t border-slate-100 pt-2.5">
+            <button
+              type="button"
+              disabled={demoBusy}
+              onClick={onStartDemo}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
+            >
+              <PlayCircle className="h-4 w-4 text-blue-600" />
+              {demoBusy
+                ? "サンプル教材を準備中..."
+                : "まずはサンプル教材で10秒体験する"}
+            </button>
+          </div>
         )}
       </div>
     </section>

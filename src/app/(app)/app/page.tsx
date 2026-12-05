@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   Bookmark,
@@ -10,12 +11,14 @@ import {
   Play,
   Plus,
   Settings,
+  X,
 } from "lucide-react";
 import { BookFormSheet } from "@/components/BookFormSheet";
 import { OnboardingFlow } from "@/components/OnboardingFlow";
 import { SettingsSheet } from "@/components/SettingsSheet";
 import { getTodayDateStr } from "@/lib/date";
 import { db } from "@/lib/db";
+import { createDemoBookIfNeeded } from "@/lib/demo";
 import {
   REVIEW_MODES,
   buildBookDailyQueue,
@@ -32,13 +35,43 @@ interface BookSummary {
   progress: ReturnType<typeof computeBookmarkProgress>;
 }
 
-export default function HomePage() {
+const DEMO_BANNER_TEXT =
+  "サンプル教材を用意しました！まずは「今日の復習をはじめる」で紙吹雪卒業を体験してみてください（不要になったら教材の編集からいつでも削除できます）";
+
+function HomePageContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const demoHandledRef = useRef(false);
+
   const [showAddBook, setShowAddBook] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [demoBusy, setDemoBusy] = useState(false);
+  const [demoNotice, setDemoNotice] = useState<string | null>(null);
 
   useEffect(() => {
     void navigator.storage?.persist?.().catch(() => {});
   }, []);
+
+  const handleStartDemo = useCallback(async () => {
+    setDemoBusy(true);
+    try {
+      await createDemoBookIfNeeded();
+      setDemoNotice(DEMO_BANNER_TEXT);
+    } finally {
+      setDemoBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (searchParams.get("demo") !== "1" || demoHandledRef.current) {
+      return;
+    }
+    demoHandledRef.current = true;
+    void createDemoBookIfNeeded().then(() => {
+      setDemoNotice(DEMO_BANNER_TEXT);
+      router.replace("/app");
+    });
+  }, [searchParams, router]);
 
   const snapshot = useLiveQuery(async () => {
     const todayStr = getTodayDateStr();
@@ -144,6 +177,20 @@ export default function HomePage() {
       </header>
 
       <main className="flex-1 space-y-6 px-4 pt-5">
+        {demoNotice && (
+          <div className="flex items-start justify-between gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs leading-relaxed font-semibold text-blue-900">
+            <span>{demoNotice}</span>
+            <button
+              type="button"
+              onClick={() => setDemoNotice(null)}
+              aria-label="お知らせを閉じる"
+              className="shrink-0 rounded-lg p-1 text-blue-600 hover:bg-blue-100"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
         {!summary ? (
           <div className="space-y-4">
             <div className="h-40 animate-pulse rounded-3xl bg-slate-200/70" />
@@ -151,7 +198,11 @@ export default function HomePage() {
           </div>
         ) : summary.items.length === 0 ? (
           /* 初回オンボーディング */
-          <OnboardingFlow onStartAddBook={() => setShowAddBook(true)} />
+          <OnboardingFlow
+            onStartAddBook={() => setShowAddBook(true)}
+            onStartDemo={() => void handleStartDemo()}
+            demoBusy={demoBusy}
+          />
         ) : (
           <>
             {/* 今日の復習ヒーローカード */}
@@ -354,5 +405,21 @@ export default function HomePage() {
         onClose={() => setShowSettings(false)}
       />
     </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex flex-1 flex-col space-y-4 p-4">
+          <div className="h-12 animate-pulse rounded-xl bg-slate-200/70" />
+          <div className="h-40 animate-pulse rounded-3xl bg-slate-200/70" />
+          <div className="h-36 animate-pulse rounded-2xl bg-slate-200/60" />
+        </div>
+      }
+    >
+      <HomePageContent />
+    </Suspense>
   );
 }

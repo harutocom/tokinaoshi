@@ -225,12 +225,12 @@ export default function LandingPage() {
                   今すぐ無料で使う
                   <ArrowRight className="h-5 w-5" />
                 </Link>
-                <a
-                  href="#how-it-works"
+                <Link
+                  href="/app?demo=1"
                   className="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
                 >
-                  3ステップで仕組みを見る
-                </a>
+                  サンプル教材で10秒体験
+                </Link>
               </div>
 
               <p className="mt-4 text-xs text-slate-500">
