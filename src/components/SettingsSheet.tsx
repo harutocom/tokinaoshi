@@ -13,6 +13,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { trackEvent } from "@/lib/analytics";
 import {
   exportAllDataAsPayload,
   parseBackupJson,
@@ -52,6 +53,12 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(url);
+      trackEvent("backup_exported", {
+        book_count: payload.data.books.filter((b) => b.deletedAt === null)
+          .length,
+        problem_count: payload.data.problems.filter((p) => p.deletedAt === null)
+          .length,
+      });
       setStatusMessage("バックアップファイル（JSON）を保存しました");
     } catch {
       setErrorMessage("バックアップの作成に失敗しました");
@@ -86,9 +93,17 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
     setErrorMessage(null);
     try {
       await restoreFromBackupPayload(pendingPayload);
-      setStatusMessage(
-        `復元しました（教材 ${pendingPayload.data.books.filter((b) => b.deletedAt === null).length}冊）`
-      );
+      const bookCount = pendingPayload.data.books.filter(
+        (b) => b.deletedAt === null
+      ).length;
+      const problemCount = pendingPayload.data.problems.filter(
+        (p) => p.deletedAt === null
+      ).length;
+      trackEvent("backup_imported", {
+        book_count: bookCount,
+        problem_count: problemCount,
+      });
+      setStatusMessage(`復元しました（教材 ${bookCount}冊）`);
       setPendingPayload(null);
     } catch {
       setErrorMessage("復元処理中にエラーが発生しました");
@@ -233,7 +248,7 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
             const externalItems = [
               feedbackUrl
                 ? {
-                    key: "feedback",
+                    key: "feedback" as const,
                     href: feedbackUrl,
                     label: "ご意見・不具合報告（Google フォーム）",
                     icon: MessageSquare,
@@ -242,7 +257,7 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
                 : null,
               xUrl
                 ? {
-                    key: "x",
+                    key: "x" as const,
                     href: xUrl,
                     label: "開発者 X（アップデート情報）",
                     icon: ExternalLink,
@@ -251,7 +266,7 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
                 : null,
               supportUrl
                 ? {
-                    key: "support",
+                    key: "support" as const,
                     href: supportUrl,
                     label: "開発を応援する（チップ）",
                     icon: Heart,
@@ -274,6 +289,11 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
                         href={item.href}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={() =>
+                          trackEvent("external_link_clicked", {
+                            target: item.key,
+                          })
+                        }
                         className="flex items-center justify-between gap-2 py-2.5 text-xs font-semibold text-slate-700 transition hover:text-slate-950"
                       >
                         <span className="flex items-center gap-2">
@@ -287,7 +307,10 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
 
                   <Link
                     href="/legal"
-                    onClick={onClose}
+                    onClick={() => {
+                      trackEvent("external_link_clicked", { target: "legal" });
+                      onClose();
+                    }}
                     className="flex items-center justify-between gap-2 py-2.5 text-xs font-semibold text-slate-700 transition hover:text-slate-950"
                   >
                     <span className="flex items-center gap-2">

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import {
   SITE_DEFAULT_TITLE,
   SITE_DESCRIPTION,
@@ -84,6 +85,7 @@ export default function RootLayout({
   return (
     <html lang="ja" className="h-full antialiased">
       <body className="min-h-dvh bg-[#F8FAFC] text-[#0F172A] font-sans selection:bg-blue-100">
+        <AnalyticsProvider />
         {children}
       </body>
     </html>

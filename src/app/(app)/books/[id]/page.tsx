@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { BookFormSheet } from "@/components/BookFormSheet";
+import { trackEvent } from "@/lib/analytics";
 import {
   db,
   markProblemWrong,
@@ -205,6 +206,7 @@ export default function BookGridPage() {
 
     if (!existing) {
       const res = await markProblemWrong(book, num, new Date(), currentSectionId);
+      trackEvent("problem_marked_wrong", { has_sections: hasSections });
       setSessionAddedCount((c) => c + 1);
       showSnackbar({
         message:
@@ -239,6 +241,7 @@ export default function BookGridPage() {
       new Date(),
       confirmReactivate.sectionId ?? null
     );
+    trackEvent("problem_marked_wrong", { has_sections: hasSections });
     setSessionAddedCount((c) => c + 1);
     setConfirmReactivate(null);
     showSnackbar({

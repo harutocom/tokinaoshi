@@ -19,6 +19,7 @@ interface PwaInstallGuideCardProps {
   onInstallPrompt: () => void;
   primaryAction: PrimaryAction;
   primaryLabel?: string;
+  onPrimaryClick?: () => void;
   backLabel: string;
   onBack: () => void;
   installed?: boolean;
@@ -32,6 +33,7 @@ export function PwaInstallGuideCard({
   onInstallPrompt,
   primaryAction,
   primaryLabel = "このまま最初の教材を登録する",
+  onPrimaryClick,
   backLabel,
   onBack,
   installed = false,
@@ -93,14 +95,21 @@ export function PwaInstallGuideCard({
 
       <div className="mt-5 space-y-2.5">
         {primaryAction.type === "link" ? (
-          <Link href={primaryAction.href} className={ctaClassName}>
+          <Link
+            href={primaryAction.href}
+            onClick={onPrimaryClick}
+            className={ctaClassName}
+          >
             <Plus className="h-5 w-5" />
             {primaryLabel}
           </Link>
         ) : (
           <button
             type="button"
-            onClick={primaryAction.onClick}
+            onClick={() => {
+              onPrimaryClick?.();
+              primaryAction.onClick();
+            }}
             className={ctaClassName}
           >
             <Plus className="h-5 w-5" />

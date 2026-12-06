@@ -9,6 +9,7 @@ import {
   Sparkles,
   Timer,
 } from "lucide-react";
+import { TrackedLink } from "@/components/TrackedLink";
 import { SITE_DESCRIPTION, SITE_NAME, getSiteUrl } from "@/lib/site";
 
 const HOW_IT_WORKS = [
@@ -180,13 +181,14 @@ export default function LandingPage() {
             >
               FAQ
             </a>
-            <Link
+            <TrackedLink
               href="/app"
+              cta="header_open"
               className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-xs transition hover:bg-blue-700 active:scale-[0.99]"
             >
               アプリを開く
               <ArrowRight className="h-4 w-4" />
-            </Link>
+            </TrackedLink>
           </div>
         </div>
       </header>
@@ -218,19 +220,21 @@ export default function LandingPage() {
               </p>
 
               <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Link
+                <TrackedLink
                   href="/app"
+                  cta="start_app"
                   className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-7 py-4 text-base font-extrabold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700 active:scale-[0.99]"
                 >
                   今すぐ無料で使う
                   <ArrowRight className="h-5 w-5" />
-                </Link>
-                <Link
+                </TrackedLink>
+                <TrackedLink
                   href="/demo"
+                  cta="try_tutorial"
                   className="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
                 >
                   使い方を体験してみる
-                </Link>
+                </TrackedLink>
               </div>
 
               <p className="mt-4 text-xs text-slate-500">
@@ -481,13 +485,14 @@ export default function LandingPage() {
             <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-blue-100 sm:text-base">
               アカウント作成は不要です。今手元にある参考書のタイトルと問題番号を入れるだけで、今日からの解き直しサイクルが始まります。
             </p>
-            <Link
+            <TrackedLink
               href="/app"
+              cta="bottom_start"
               className="mt-6 inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-8 py-4 text-base font-extrabold text-blue-700 shadow-sm transition hover:bg-blue-50 active:scale-[0.99]"
             >
               トキナオシをはじめる
               <ArrowRight className="h-5 w-5" />
-            </Link>
+            </TrackedLink>
           </div>
         </section>
       </main>

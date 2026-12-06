@@ -14,6 +14,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { trackEvent } from "@/lib/analytics";
 import { formatRelativeDays, getTodayDateStr } from "@/lib/date";
 import { db, recordReviewAnswer, undoReviewAnswer } from "@/lib/db";
 import {
@@ -108,6 +109,12 @@ function ReviewSessionContent() {
         setCorrectCount(0);
         setWrongCount(0);
         setGraduatedCount(0);
+        if (builtQueue.length > 0) {
+          trackEvent("review_session_started", {
+            queue_count: builtQueue.length,
+            scope: bookIdParam ? "book" : "all",
+          });
+        }
       } finally {
         setLoading(false);
       }
@@ -161,6 +168,26 @@ function ReviewSessionContent() {
           result
         );
 
+        const nextCompletedCount = undoStack.length + 1;
+        const nextCorrectCount =
+          correctCount + (result === "correct" ? 1 : 0);
+        const nextWrongCount = wrongCount + (result === "wrong" ? 1 : 0);
+        const nextGraduatedCount =
+          graduatedCount + (result === "correct" && recorded.graduated ? 1 : 0);
+
+        trackEvent("review_answer_recorded", {
+          result,
+          graduated: result === "correct" && recorded.graduated,
+        });
+        if (queue.length === 1) {
+          trackEvent("review_session_completed", {
+            completed_count: nextCompletedCount,
+            correct_count: nextCorrectCount,
+            wrong_count: nextWrongCount,
+            graduated_count: nextGraduatedCount,
+          });
+        }
+
         setUndoStack((prev) => [
           ...prev,
           {
@@ -186,7 +213,16 @@ function ReviewSessionContent() {
         setBusy(false);
       }
     },
-    [currentItem, busy, triggerCelebration]
+    [
+      currentItem,
+      busy,
+      triggerCelebration,
+      queue.length,
+      undoStack.length,
+      correctCount,
+      wrongCount,
+      graduatedCount,
+    ]
   );
 
   const handleUndo = useCallback(async () => {
@@ -503,6 +539,12 @@ function ReviewSessionContent() {
                   href={buildReviewShareUrl({ completedCount, graduatedCount })}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() =>
+                    trackEvent("review_result_shared_x", {
+                      completed_count: completedCount,
+                      graduated_count: graduatedCount,
+                    })
+                  }
                   className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-blue-200 bg-blue-50 py-3 text-sm font-bold text-blue-700 transition hover:bg-blue-100"
                 >
                   <Share2 className="h-4 w-4" />
