@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
+import { trackEvent } from "@/lib/analytics";
 import { createBook, softDeleteBook, updateBook } from "@/lib/db";
 import { REVIEW_MODE_LIST, REVIEW_MODES } from "@/lib/scheduler";
 import type { Book, BookSection, ReviewMode } from "@/types/models";
@@ -263,6 +264,13 @@ function BookFormSheetBody({
           mode,
           graduationStreak,
           dailyLimit: limit,
+        });
+        trackEvent("book_created", {
+          mode,
+          has_sections: Boolean(finalSections && finalSections.length > 0),
+          section_count: finalSections?.length ?? 0,
+          graduation_streak: graduationStreak,
+          daily_limit: limit,
         });
         onSaved?.(created.id);
       }

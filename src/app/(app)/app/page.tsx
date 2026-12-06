@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -15,8 +15,10 @@ import {
 import { BookFormSheet } from "@/components/BookFormSheet";
 import { OnboardingFlow } from "@/components/OnboardingFlow";
 import { SettingsSheet } from "@/components/SettingsSheet";
+import { trackEvent } from "@/lib/analytics";
 import { getTodayDateStr } from "@/lib/date";
 import { db } from "@/lib/db";
+import { useIsStandalonePwa } from "@/lib/pwa";
 import {
   REVIEW_MODES,
   buildBookDailyQueue,
@@ -36,6 +38,8 @@ interface BookSummary {
 function HomePageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const isStandalone = useIsStandalonePwa();
+  const appOpenTrackedRef = useRef(false);
 
   const [showAddBook, setShowAddBook] = useState(
     () => searchParams.get("add") === "1"
@@ -124,6 +128,15 @@ function HomePageContent() {
       reviewedTodayTotal: snapshot.todayLogs.length,
     };
   }, [snapshot]);
+
+  useEffect(() => {
+    if (!summary || appOpenTrackedRef.current) return;
+    appOpenTrackedRef.current = true;
+    trackEvent("app_opened", {
+      is_standalone: isStandalone,
+      book_count: summary.items.length,
+    });
+  }, [summary, isStandalone]);
 
   return (
     <div className="flex flex-1 flex-col pb-10">

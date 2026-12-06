@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { BookFormSheet } from "@/components/BookFormSheet";
 import { PwaInstallGuideCard } from "@/components/PwaInstallGuideCard";
+import { trackEvent } from "@/lib/analytics";
 import {
   type BeforeInstallPromptEvent,
   useIsStandalonePwa,
@@ -90,6 +91,10 @@ export default function DemoTutorialPage() {
     if (!deferredPrompt) return;
     await deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
+    trackEvent("pwa_install_prompt_result", {
+      outcome: outcome === "accepted" ? "accepted" : "dismissed",
+      source: "tutorial",
+    });
     setDeferredPrompt(null);
     if (outcome === "accepted") {
       setInstalledViaPrompt(true);
@@ -97,6 +102,7 @@ export default function DemoTutorialPage() {
   };
 
   const handleFinishReview = () => {
+    trackEvent("tutorial_step_completed", { step: "review_graduate" });
     try {
       confetti({
         particleCount: 55,
@@ -129,6 +135,9 @@ export default function DemoTutorialPage() {
         <div className="flex items-center justify-between gap-2 px-3 py-2.5">
           <Link
             href="/app?add=1"
+            onClick={() =>
+              trackEvent("tutorial_skipped", { from_stage: stage })
+            }
             className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-200/60"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -161,6 +170,7 @@ export default function DemoTutorialPage() {
             initialEndNumber: TUTORIAL_DEFAULTS.endNumber,
             coachmark: "まずは「教材を追加する」を押してみよう",
             onSubmitTutorial: () => {
+              trackEvent("tutorial_step_completed", { step: "register" });
               setSelectedNumber(null);
               setStage("grid");
             },
@@ -268,7 +278,14 @@ export default function DemoTutorialPage() {
                     <button
                       key={num}
                       type="button"
-                      onClick={() => setSelectedNumber(num)}
+                      onClick={() => {
+                        if (selectedNumber === null) {
+                          trackEvent("tutorial_step_completed", {
+                            step: "grid_mark",
+                          });
+                        }
+                        setSelectedNumber(num);
+                      }}
                       className={`relative flex h-14 flex-col items-center justify-center rounded-xl border text-sm font-bold tabular-nums transition active:scale-95 ${cardStyle}`}
                     >
                       {isBookmark && (
@@ -318,7 +335,12 @@ export default function DemoTutorialPage() {
               {selectedNumber !== null ? (
                 <button
                   type="button"
-                  onClick={() => setStage("review")}
+                  onClick={() => {
+                    trackEvent("tutorial_step_completed", {
+                      step: "grid_next_day",
+                    });
+                    setStage("review");
+                  }}
                   className={`relative z-40 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-extrabold text-white ${SPOTLIGHT_SHADOW} ring-4 ring-blue-300 transition hover:bg-blue-700 active:scale-[0.98]`}
                 >
                   翌日へ進めて復習する
@@ -464,7 +486,12 @@ export default function DemoTutorialPage() {
                 <>
                   <button
                     type="button"
-                    onClick={() => setStage("pwa")}
+                    onClick={() => {
+                      trackEvent("tutorial_step_completed", {
+                        step: "pwa_step",
+                      });
+                      setStage("pwa");
+                    }}
                     className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5 text-base font-extrabold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99]"
                   >
                     つぎへ（ホーム画面に追加）
@@ -472,6 +499,11 @@ export default function DemoTutorialPage() {
                   </button>
                   <Link
                     href="/app?add=1"
+                    onClick={() =>
+                      trackEvent("pwa_guide_skipped", {
+                        source: "tutorial_done",
+                      })
+                    }
                     className="flex w-full items-center justify-center py-2 text-xs font-semibold text-slate-500 transition hover:text-slate-800"
                   >
                     スキップして自分の教材を登録する
@@ -515,6 +547,11 @@ export default function DemoTutorialPage() {
               deferredPrompt={deferredPrompt}
               onInstallPrompt={() => void handleInstallPrompt()}
               primaryAction={{ type: "link", href: "/app?add=1" }}
+              onPrimaryClick={() => {
+                if (!isInstalledApp) {
+                  trackEvent("pwa_guide_skipped", { source: "tutorial_pwa" });
+                }
+              }}
               backLabel="完了画面に戻る"
               onBack={() => setStage("done")}
               installed={isInstalledApp}

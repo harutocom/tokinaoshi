@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { PwaInstallGuideCard } from "@/components/PwaInstallGuideCard";
+import { trackEvent } from "@/lib/analytics";
 import {
   type BeforeInstallPromptEvent,
   useIsStandalonePwa,
@@ -71,10 +72,21 @@ export function OnboardingFlow({ onStartAddBook }: OnboardingFlowProps) {
 
   const isInstalledApp = isStandalone || installedViaPrompt;
 
+  useEffect(() => {
+    trackEvent("onboarding_step_viewed", {
+      step,
+      is_standalone: isInstalledApp,
+    });
+  }, [step, isInstalledApp]);
+
   const handleInstallPrompt = async () => {
     if (!deferredPrompt) return;
     await deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
+    trackEvent("pwa_install_prompt_result", {
+      outcome: outcome === "accepted" ? "accepted" : "dismissed",
+      source: "onboarding",
+    });
     setDeferredPrompt(null);
     if (outcome === "accepted") {
       setInstalledViaPrompt(true);
@@ -87,6 +99,9 @@ export function OnboardingFlow({ onStartAddBook }: OnboardingFlowProps) {
         deferredPrompt={deferredPrompt}
         onInstallPrompt={() => void handleInstallPrompt()}
         primaryAction={{ type: "button", onClick: onStartAddBook }}
+        onPrimaryClick={() =>
+          trackEvent("pwa_guide_skipped", { source: "onboarding" })
+        }
         backLabel="使い方の説明に戻る"
         onBack={() => setStep(1)}
       />
@@ -140,7 +155,12 @@ export function OnboardingFlow({ onStartAddBook }: OnboardingFlowProps) {
 
         <button
           type="button"
-          onClick={onStartAddBook}
+          onClick={() => {
+            if (!isInstalledApp) {
+              trackEvent("pwa_guide_skipped", { source: "onboarding" });
+            }
+            onStartAddBook();
+          }}
           className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
         >
           <Plus className="h-4 w-4 text-slate-500" />
