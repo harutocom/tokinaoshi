@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { PwaInstallGuideCard } from "@/components/PwaInstallGuideCard";
 import { trackEvent } from "@/lib/analytics";
+import { markOnboardingDone } from "@/lib/onboarding";
 import {
   type BeforeInstallPromptEvent,
   useIsStandalonePwa,
@@ -99,9 +100,10 @@ export function OnboardingFlow({ onStartAddBook }: OnboardingFlowProps) {
         deferredPrompt={deferredPrompt}
         onInstallPrompt={() => void handleInstallPrompt()}
         primaryAction={{ type: "button", onClick: onStartAddBook }}
-        onPrimaryClick={() =>
-          trackEvent("pwa_guide_skipped", { source: "onboarding" })
-        }
+        onPrimaryClick={() => {
+          markOnboardingDone();
+          trackEvent("pwa_guide_skipped", { source: "onboarding" });
+        }}
         backLabel="使い方の説明に戻る"
         onBack={() => setStep(1)}
       />
@@ -156,6 +158,7 @@ export function OnboardingFlow({ onStartAddBook }: OnboardingFlowProps) {
         <button
           type="button"
           onClick={() => {
+            markOnboardingDone();
             if (!isInstalledApp) {
               trackEvent("pwa_guide_skipped", { source: "onboarding" });
             }

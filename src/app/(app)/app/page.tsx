@@ -9,8 +9,10 @@ import {
   CheckCircle2,
   ChevronRight,
   Play,
+  PlayCircle,
   Plus,
   Settings,
+  Smartphone,
 } from "lucide-react";
 import { BookFormSheet } from "@/components/BookFormSheet";
 import { OnboardingFlow } from "@/components/OnboardingFlow";
@@ -18,6 +20,11 @@ import { SettingsSheet } from "@/components/SettingsSheet";
 import { trackEvent } from "@/lib/analytics";
 import { getTodayDateStr } from "@/lib/date";
 import { db } from "@/lib/db";
+import {
+  markOnboardingDone,
+  shouldShowOnboarding,
+  useOnboardingDone,
+} from "@/lib/onboarding";
 import { useIsStandalonePwa } from "@/lib/pwa";
 import {
   REVIEW_MODES,
@@ -39,6 +46,7 @@ function HomePageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const isStandalone = useIsStandalonePwa();
+  const onboardingDone = useOnboardingDone();
   const appOpenTrackedRef = useRef(false);
 
   const [showAddBook, setShowAddBook] = useState(
@@ -52,6 +60,7 @@ function HomePageContent() {
 
   useEffect(() => {
     if (searchParams.get("add") === "1") {
+      markOnboardingDone();
       router.replace("/app");
     }
   }, [searchParams, router]);
@@ -130,6 +139,12 @@ function HomePageContent() {
   }, [snapshot]);
 
   useEffect(() => {
+    if (summary && summary.items.length > 0 && !onboardingDone) {
+      markOnboardingDone();
+    }
+  }, [summary, onboardingDone]);
+
+  useEffect(() => {
     if (!summary || appOpenTrackedRef.current) return;
     appOpenTrackedRef.current = true;
     trackEvent("app_opened", {
@@ -137,6 +152,14 @@ function HomePageContent() {
       book_count: summary.items.length,
     });
   }, [summary, isStandalone]);
+
+  const showOnboarding = summary
+    ? shouldShowOnboarding({
+        bookCount: summary.items.length,
+        isStandalone,
+        onboardingDone,
+      })
+    : false;
 
   return (
     <div className="flex flex-1 flex-col pb-10">
@@ -174,9 +197,14 @@ function HomePageContent() {
             <div className="h-40 animate-pulse rounded-3xl bg-slate-200/70" />
             <div className="h-36 animate-pulse rounded-2xl bg-slate-200/60" />
           </div>
-        ) : summary.items.length === 0 ? (
+        ) : showOnboarding ? (
           /* 初回オンボーディング */
-          <OnboardingFlow onStartAddBook={() => setShowAddBook(true)} />
+          <OnboardingFlow
+            onStartAddBook={() => {
+              markOnboardingDone();
+              setShowAddBook(true);
+            }}
+          />
         ) : (
           <>
             {/* 今日の復習ヒーローカード */}
@@ -228,7 +256,9 @@ function HomePageContent() {
                     </div>
                   ) : (
                     <span>
-                      今日の復習はゼロです！教材から新しく間違えた番号（×）を登録できます。
+                      {summary.items.length === 0
+                        ? "まずは下の「最初の教材を登録する」から、手元の問題集を1冊追加しましょう。"
+                        : "今日の復習はゼロです！教材から新しく間違えた番号（×）を登録できます。"}
                     </span>
                   )}
                 </div>
@@ -251,8 +281,51 @@ function HomePageContent() {
                 </button>
               </div>
 
-              <div className="space-y-3">
-                {summary.items.map(
+              {summary.items.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center shadow-2xs">
+                  {isStandalone && (
+                    <div className="mb-3 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      アプリとして起動中 ✓
+                    </div>
+                  )}
+                  <h3 className="text-base font-extrabold text-slate-900">
+                    まだ教材が登録されていません
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+                    手元の問題集や参考書を登録して、間違えた番号だけ1タップで記録できます。
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddBook(true)}
+                    className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-blue-600 px-5 py-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    最初の教材を登録する
+                  </button>
+                  <div className="mt-4 flex flex-col items-center gap-1.5">
+                    <Link
+                      href="/demo"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 transition hover:text-slate-800"
+                    >
+                      <PlayCircle className="h-3.5 w-3.5" />
+                      使い方チュートリアルを見る（約15秒）
+                    </Link>
+                    {!isStandalone && (
+                      <button
+                        type="button"
+                        onClick={() => setShowSettings(true)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 transition hover:text-blue-800"
+                      >
+                        <Smartphone className="h-3.5 w-3.5" />
+                        ホーム画面への追加方法を見る
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {summary.items.map(
                   ({
                     book,
                     queueCount,
@@ -364,7 +437,8 @@ function HomePageContent() {
                     );
                   }
                 )}
-              </div>
+                </div>
+              )}
             </section>
           </>
         )}

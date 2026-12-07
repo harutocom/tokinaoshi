@@ -24,3 +24,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
    - 市販教材の問題文・解説・目次（章や単元構成）のプリセットをコードに埋め込まない。番号範囲の補助チップのみ可。
 6. **PWA操作性**
    - 子画面には独自戻るヘッダーを必ず配置し、ボタン連打によるダブルタップズームを `touch-action: manipulation` で抑止する。
+7. **ブランチ運用・バージョン管理（Netlify クレジット節約）**
+   - 普段の開発は `develop` ブランチから機能ブランチを切って `develop` へマージする（`develop` は Netlify Branch preview で 0 クレジット確認可）。`main` へは直接マージしない。
+   - 本番リリース（`develop` → `main`、Netlify 本番デプロイ 1回 15 クレジット消費）は変更がまとまったタイミングで実施する。
+   - 本番リリース時は `package.json` の `"version"` と `src/components/SettingsSheet.tsx` のバージョン表記を更新し、`develop` → `main` の PR タイトルを `release: vX.Y.Z` にしてマージ後、GitHub Releases で同タグを作成する。

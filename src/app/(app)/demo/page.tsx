@@ -19,6 +19,7 @@ import {
 import { BookFormSheet } from "@/components/BookFormSheet";
 import { PwaInstallGuideCard } from "@/components/PwaInstallGuideCard";
 import { trackEvent } from "@/lib/analytics";
+import { markOnboardingDone } from "@/lib/onboarding";
 import {
   type BeforeInstallPromptEvent,
   useIsStandalonePwa,
@@ -102,6 +103,7 @@ export default function DemoTutorialPage() {
   };
 
   const handleFinishReview = () => {
+    markOnboardingDone();
     trackEvent("tutorial_step_completed", { step: "review_graduate" });
     try {
       confetti({
@@ -135,9 +137,10 @@ export default function DemoTutorialPage() {
         <div className="flex items-center justify-between gap-2 px-3 py-2.5">
           <Link
             href="/app?add=1"
-            onClick={() =>
-              trackEvent("tutorial_skipped", { from_stage: stage })
-            }
+            onClick={() => {
+              markOnboardingDone();
+              trackEvent("tutorial_skipped", { from_stage: stage });
+            }}
             className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-200/60"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -499,11 +502,12 @@ export default function DemoTutorialPage() {
                   </button>
                   <Link
                     href="/app?add=1"
-                    onClick={() =>
+                    onClick={() => {
+                      markOnboardingDone();
                       trackEvent("pwa_guide_skipped", {
                         source: "tutorial_done",
-                      })
-                    }
+                      });
+                    }}
                     className="flex w-full items-center justify-center py-2 text-xs font-semibold text-slate-500 transition hover:text-slate-800"
                   >
                     スキップして自分の教材を登録する
@@ -513,6 +517,7 @@ export default function DemoTutorialPage() {
                 <>
                   <Link
                     href="/app?add=1"
+                    onClick={markOnboardingDone}
                     className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5 text-base font-extrabold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99]"
                   >
                     自分の最初の1冊を登録する
@@ -520,6 +525,7 @@ export default function DemoTutorialPage() {
                   </Link>
                   <Link
                     href="/app"
+                    onClick={markOnboardingDone}
                     className="flex w-full items-center justify-center rounded-2xl border border-slate-200 bg-white py-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
                   >
                     アプリホームを開く
@@ -548,6 +554,7 @@ export default function DemoTutorialPage() {
               onInstallPrompt={() => void handleInstallPrompt()}
               primaryAction={{ type: "link", href: "/app?add=1" }}
               onPrimaryClick={() => {
+                markOnboardingDone();
                 if (!isInstalledApp) {
                   trackEvent("pwa_guide_skipped", { source: "tutorial_pwa" });
                 }
