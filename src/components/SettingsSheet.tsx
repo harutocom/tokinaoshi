@@ -335,7 +335,7 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
           })()}
 
           <p className="text-center text-[11px] text-slate-400">
-            トキナオシ v1.0 (Local-first PWA)
+            トキナオシ v1.0.1 (Local-first PWA)
           </p>
         </div>
       </div>
