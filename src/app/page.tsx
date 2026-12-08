@@ -207,16 +207,17 @@ export default function LandingPage() {
               </div>
 
               <h1 className="mt-4 text-[1.65rem] leading-[1.3] font-extrabold tracking-tight text-slate-900 sm:text-4xl sm:leading-[1.25] lg:text-[2.75rem] lg:leading-[1.22]">
-                <span className="inline-block">紙・PDF問題集の</span>
+                <span className="inline-block">間違えた</span>
                 <span className="inline-block">
-                  <span className="text-blue-600">「間違えた番号だけ」</span>を
+                  <span className="text-blue-600">「問題番号だけ」</span>
                 </span>
-                <span className="inline-block">1タップで</span>
-                <span className="inline-block">忘却曲線ループ。</span>
+                <span className="inline-block">記録すれば、</span>
+                <span className="inline-block">次に解く日を</span>
+                <span className="inline-block">自動で管理。</span>
               </h1>
 
               <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-                問題文の入力も、カメラ撮影もいりません。主役は手元の参考書のまま、間違えた番号を10秒で記録して「今日やるべき問題」だけを毎日自動で出題します。
+                紙・PDF問題集の解き直しに特化。問題文の入力も、カメラ撮影もいりません。間違えた番号を10秒で記録するだけで、忘却曲線に合わせて「今日やるべき問題」を毎日自動で出題します。
               </p>
 
               <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
