@@ -568,7 +568,7 @@ export default function BookGridPage() {
                     setBookmarkInput(String(nextSec.startNumber));
                   }
                 }}
-                className="mt-3 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-900 outline-none focus:border-blue-500 focus:bg-white"
+                className="mt-3 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base font-bold text-slate-900 outline-none focus:border-blue-500 focus:bg-white"
               >
                 {book.sections.map((sec) => (
                   <option key={sec.id} value={sec.id}>
