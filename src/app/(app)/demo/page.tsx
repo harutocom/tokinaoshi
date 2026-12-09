@@ -243,6 +243,10 @@ export default function DemoTutorialPage() {
                 <span className="h-2.5 w-2.5 rounded-sm border border-slate-300 bg-slate-200" />
                 卒業✓
               </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-sm border-2 border-blue-600 bg-white" />
+                しおり
+              </span>
             </div>
           </div>
 
@@ -289,11 +293,16 @@ export default function DemoTutorialPage() {
                         }
                         setSelectedNumber(num);
                       }}
-                      className={`relative flex h-14 flex-col items-center justify-center rounded-xl border text-sm font-bold tabular-nums transition active:scale-95 ${cardStyle}`}
+                      className={`relative flex h-14 flex-col items-center justify-center rounded-xl border text-sm font-bold tabular-nums transition active:scale-95 ${cardStyle} ${
+                        isBookmark ? "ring-2 ring-blue-600 ring-offset-1" : ""
+                      }`}
                     >
                       {isBookmark && (
-                        <span className="absolute -top-1.5 left-1 text-[11px]">
-                          🔖
+                        <span
+                          aria-label="しおり位置"
+                          className="absolute -top-2 -left-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white shadow-xs"
+                        >
+                          <Bookmark className="h-3 w-3 fill-current" />
                         </span>
                       )}
                       {isWrong && (
