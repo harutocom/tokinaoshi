@@ -381,7 +381,7 @@ function BookFormSheetBody({
                         }
                         placeholder={`第${idx + 1}章 / Test ${idx + 1}`}
                         maxLength={30}
-                        className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-900 outline-none focus:border-blue-500"
+                        className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-base font-bold text-slate-900 outline-none focus:border-blue-500"
                       />
                       {sections.length > 1 && (
                         <button
@@ -403,7 +403,7 @@ function BookFormSheetBody({
                         onChange={(e) =>
                           handleUpdateSection(sec.id, "startNumber", e.target.value)
                         }
-                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-center text-sm font-semibold tabular-nums text-slate-900 outline-none focus:border-blue-500"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-center text-base font-semibold tabular-nums text-slate-900 outline-none focus:border-blue-500"
                       />
                       <span className="text-xs text-slate-400">〜</span>
                       <input
@@ -414,7 +414,7 @@ function BookFormSheetBody({
                         onChange={(e) =>
                           handleUpdateSection(sec.id, "endNumber", e.target.value)
                         }
-                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-center text-sm font-semibold tabular-nums text-slate-900 outline-none focus:border-blue-500"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-center text-base font-semibold tabular-nums text-slate-900 outline-none focus:border-blue-500"
                       />
                     </div>
                   </div>
@@ -571,7 +571,7 @@ function BookFormSheetBody({
                 max={500}
                 value={dailyLimit}
                 onChange={(e) => setDailyLimit(e.target.value)}
-                className="w-24 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-center text-sm font-semibold tabular-nums text-slate-900 outline-none focus:border-blue-500 focus:bg-white"
+                className="w-24 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-center text-base font-semibold tabular-nums text-slate-900 outline-none focus:border-blue-500 focus:bg-white"
               />
               <span className="text-xs text-slate-400">（0 = 無制限）</span>
             </div>
